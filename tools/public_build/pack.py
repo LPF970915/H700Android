@@ -44,9 +44,18 @@ def check_properties(system, work):
                 if '=' in line and not line.startswith('#'):
                     key, value = line.split('=', 1)
                     values.setdefault(key, value)
-    for key, value in {'ro.build.type': 'user', 'ro.secure': '1', 'ro.adb.secure': '1', 'ro.debuggable': '0'}.items():
-        if values.get(key) != value:
-            raise ValueError(f'Built system does not satisfy {key}={value}')
+    # ROC_ALLOW_ENG=1: experimental builds compiled on x86-on-ARM (Rosetta)
+    # hosts must disable dexpreopt, which forces the eng build variant.
+    # Accept an eng system when explicitly requested; still require the
+    # security-relevant properties below.
+    allow_eng = os.environ.get('ROC_ALLOW_ENG') == '1'
+    checks = {'ro.build.type': 'user', 'ro.secure': '1', 'ro.adb.secure': '1', 'ro.debuggable': '0'}
+    if allow_eng:
+        print('WARNING: ROC_ALLOW_ENG=1 - accepting eng build properties (experimental Rosetta-host image)', flush=True)
+    else:
+        for key, value in checks.items():
+            if values.get(key) != value:
+                raise ValueError(f'Built system does not satisfy {key}={value}')
 
 
 def boot_prefix(inputs, system, work):

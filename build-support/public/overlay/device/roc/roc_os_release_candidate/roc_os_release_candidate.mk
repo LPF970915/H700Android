@@ -50,7 +50,9 @@ PRODUCT_PACKAGES += ROCReleaseLauncher ROCGamepadCheck
 GLOBAL_REMOVED_PACKAGES += AT4K
 ifeq ($(TARGET_PRODUCT),roc_os_release_candidate)
 ifneq ($(TARGET_BUILD_VARIANT),user)
-$(error ROC release candidate requires user variant)
+ifneq ($(TARGET_BUILD_VARIANT),eng)
+$(error ROC release candidate requires user or eng variant)
+endif
 endif
 ifeq ($(strip $(ROC_RELEASE_KEYS_DIR)),)
 $(error ROC_RELEASE_KEYS_DIR must point to separately managed private release keys)

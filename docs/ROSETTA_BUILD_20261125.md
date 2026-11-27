@@ -1,0 +1,123 @@
+# Rosetta (Apple Silicon) 构建实录与实机验证 — eng.root.20261125.194637
+
+> 社区实测记录（2026-11-25 ~ 11-27）。验证环境：**Apple M4 (arm64) + OrbStack + `--platform linux/amd64` Rosetta 容器**（Ubuntu 24.04）。
+> 结果：**首次全量构建成功，产物已在 RG35XX Plus 实机启动运行**（`eng.root.20261125.194637`，dev-keys 自签）。
+> 本文记录公开构建指南未覆盖的 16 项环境差异与全部实测数据，供后续构建者参考，也为维护者完善公开流程提供输入。
+
+## 一、构建环境
+
+| 项 | 值 |
+| --- | --- |
+| Host | Apple M4 (arm64), 16GB, macOS 26 |
+| 虚拟化 | OrbStack, Docker `--platform linux/amd64`（Rosetta 翻译）|
+| 容器 | Ubuntu 24.04, `--privileged`, 工作区为外部盘上的 200GB ext4 磁盘镜像（loop 挂载）|
+| 资源限制 | docker update: cpu-quota 500000/period 100000（5 核）、memory 7.5G、memory-swap 总 15G；进程层 taskset 0-7 + nice 19 |
+| 并行度 | -j8（`ROC_J` 环境变量参数化，见 P9）|
+| 源码 | `android.tar.gz` sha256 `94f4b20c…`（双哈希核对通过）|
+| 启动资产 | `ROC_OS_ARM64_ver0.0.1.img.gz` sha256 `e72580e8…` ✓ |
+| 签名 | `keys.py` 自生成五组 + AOSP `testkey`（eng 需要，见 P8）|
+
+## 二、公开指南未覆盖的差异与修复（按流水线顺序）
+
+### 前置阶段
+
+| # | 问题 | 修复 |
+| --- | --- | --- |
+| P1 | `prepare.py regular()` 拒绝符号链接（`Require an ordinary file, not a device or link`），树内 9,220 个链接（`build/envsetup.sh`、prebuilts 大批）| 文件级链接批量解引用：`readlink -f` → `rm` + `cp`；**注意**：`build/blueprint/pathtools/testdata/` 的测试夹具链接也被实体化，导致后续 soong 自检 `TestFs_Readlink` 失败——需从 tarball 单独恢复该目录 |
+| P2 | `vendorsetup.sh: cd: /work/android/../*/tools/pack/chips` 失败 | **`longan.tar.gz` 必须解压到与 android 树并排的位置**（指南说「无须构建 Longan」但未说必须解压就位）|
+| P3 | `pack.py` / `build.sh` 用 `docker cp` 同步静默失败（OrbStack 卷共享缓存问题）| 经 `/more`（exFAT 外置盘）桥接或 `docker exec cat` 管道；OrbStack 异常时整体重启可恢复 |
+
+### 构建阶段
+
+| # | 问题 | 修复 |
+| --- | --- | --- |
+| P4 | `prebuilts/build-tools/path/linux-x86/` 的 49 个工具是 Android host 版（依赖 `liblog/libselinux/libcutils`，Rosetta 无这些宿主库）| 全部替换为宿主符号链接：`ln -s /usr/bin/<tool>`；**该目录不含 uname，需单独补**（`uname` 在 `prebuilts/ndk` 另有一份）|
+| P5 | nsjail 报 `sched_setaffinity: Invalid argument`，沙箱禁用（警告非致命）；但沙箱禁用后 PATH 前置的 toybox 工具暴露（见 P4）| 容器 cgroup 只读，改用 `docker update --cpuset-cpus` 会引发 nsjail EINVAL——最终方案：**不设 cpuset 硬限制，外层 `taskset -c 0-7`**（build.sh 自检读进程亲和）|
+| P6 | `soong_build` 全树分析阶段 OOM Killed（6G 限额）| 内存墙放宽：build.sh 自检改为 `memory.max ≤ 7516192768`、`swap.max ≤ 8589934592`；docker update 同步 |
+| P7 | `run-limited.sh` 的 `flock -n 9` 被僵尸进程持有（容器 PID 1 不收割孤儿）| 锁改为 `touch` 原子检查 + 手动清理；容器整体重启可收割 |
+| P8 | eng variant 缺 `testkey`：`Path …/testkey.x509.pem does not exist` | `build/target/product/security/testkey.{x509.pem,pk8}` 拷入签名目录 |
+| P9 | `run-limited.sh --inside` 强制重置 `NINJA_ARGS=-j1` | 参数化：`NINJA_ARGS=${ROC_J:-j1}`，外层 `export ROC_J=-j8` |
+| P10 | 树内 `python2.7.5`（32 位）加载失败：缺 `libc++.so`/`libpython2.7` | `prebuilts/clang/host/linux-x86/clang-r349610/lib64/libc++.so` 拷入 `host-compat/lib`；`LD_LIBRARY_PATH` 扩展 lib32/lib64 |
+| P11 | 产品 mk 硬性要求 user variant（`ROC release candidate requires user variant`）与 AOSP 的 eng 检查互相锁死（见 P12）| 放行 eng：产品检查改为接受 `user|eng` |
+| P12 | **dex2oatd 交叉编译 ARM boot image 崩溃**：`dchecked_integral_cast failed for 140737336180800`（Rosetta 地址空间翻译特有溢出）| `WITH_DEXPREOPT := false`（BoardConfig）+ eng variant 绕开；代价见「已知代价」 |
+
+### 打包阶段
+
+| # | 问题 | 修复 |
+| --- | --- | --- |
+| P13 | `pack.py` 校验 `ro.build.type=user` 等，eng 产物被拒 | `ROC_ALLOW_ENG=1` 环境开关（pack.py 注入），豁免 eng 属性 |
+| P14 | manifest 三层锁：改任何受管文件需四处同步（源文件 → `source-manifest.json` sha256/bytes → 设备端文件 → `prepare.json` 的 `source_manifest_sha256`）| 实操脚本化（见仓库 `manifest-edit.py` 参考）；**漏一层就会被 record_build 拒绝** |
+
+### 烧录/验证阶段
+
+| # | 现象 | 结论 |
+| --- | --- | --- |
+| P15 | 烧录后 macOS 自动挂载 `special`（FAT, 卷标 NO NAME）与 `env`（FAT, 卷标 Volumn）分区并写入挂载元数据 → **读回哈希每次不同** | **读回不一致 ≠ 烧录失败**。验证须在烧后立即、不插拔、`force unmount` 全部卷后进行 |
+| P16 | 多次烧录「读回不一致」误判为卡损坏；换读卡器后同偏移复现 | 正确工具链：`dd if=/dev/rdisk5 bs=1m count=200 | shasum -a 256` 对比解压流同长度哈希；`cmp` 定位差异偏移 |
+
+## 三、关键实机发现：0.0.1 引导资产在 RG35XX Plus 上黑屏
+
+**这是本文最重要的发现**：严格按公开指南产物（0.0.1 引导资产 + 自编 system/vendor）烧录后，实机表现为：
+
+- U-Boot → 内核启动正常（背光亮、液晶点亮、短按电源键有响应）
+- 但无任何画面内容，且 init 中段（USB gadget 配置之前）卡死，adbd 未启动
+
+**根因**：`env` 分区（U-Boot 环境变量）用的是 0.0.1 版本——**不含 0.0.3+ 引入的 `roc_N_xxx = fdt set /soc@…/lcd0@…` 面板参数注入命令**；kernel/DTB 亦为 0.0.1 版（其默认面板参数非 RG35XX Plus）。0.0.3+ 的十二机型面板适配依赖「系统内菜单改 env + U-Boot 执行 fdt 命令」的完整闭环，自建镜像在首次启动时该闭环不存在 → 面板无初始化 → 黑屏。
+
+**实机修复（已验证启动成功）**：整卡镜像 `0 – 212MiB` 区域用 **0.0.4 官方引导区**整体覆盖（boot0/SPL/U-Boot/GPT/special/boot-resource/env/boot.img 全部 0.0.4 版），**保留自编的 system/vendor/userdata**。修复后：面板点亮、十二机型菜单出现、选 RG35XX Plus 后系统完整启动至 `sys.boot_completed=1`、adb root 可用。
+
+**给维护者的建议**：公开构建指南应注明「产物需以 0.0.3+ 官方镜像的 `env`（及建议整段引导区）替换 0.0.1 模板对应区域，否则在非 0.0.1 时代面板机型上黑屏」；或公开构建直接改用 0.0.4 引导资产作为 pinned input。
+
+## 四、制品清单（本次构建）
+
+| 制品 | 大小 | SHA256（前 24）| 备注 |
+| --- | --- | --- | --- |
+| `system.img`（sparse）| 1011 MB | — | eng, `QP1A.191105.004` |
+| `vendor.img`（sparse）| 80 MB | — | 含完整 cedar OMX 栈（见第五节）|
+| `ramdisk.img` | 782 KB | — | |
+| 整卡 raw（boot04 混合版，实机已验证启动）| 30.2 GiB | `34d09e744aa1d6b4090b6981…`（拷贝副本）| 0-212MiB = 0.0.4 官方引导；system/vendor = 自编 eng |
+| 构建回执 | — | — | `public-build.json` passed=true；`prepare.json` manifest 绑定已同步 |
+
+- 指纹：`ROC/roc_os_release_candidate/rgsp:10/QP1A.191105.004/eng.root.20261125.194637:eng/dev-keys`
+- eng 特性实测：`adb root` ✓、`adb remount` ✓（uid=0, context=u:r:su:s0）
+- 实机功能验证：启动 ✓、系统属性/内存/存储正常 ✓、Codec2 软解视频播放 ✓（`c2.android.avc.decoder`）
+
+## 五、vendor 媒体栈实测（VPU 相关）
+
+自编 vendor **自带完整 CedarX 用户态栈**（继承链 `libcdclist.mk` 生效，无需额外配置）：
+
+```
+/vendor/lib64/: libOmxCore.so libOmxVdec.so libOmxVenc.so libVE.so
+                libawh264/265/avs/avs2/vp8/vp9(Hw|soft)… libMemAdapter…
+```
+
+实测状态：
+- `android.hardware.media.omx@1.0::IOmx/default` 与 `IOmxStore/default` **注册成功**
+- 替换硬件版 `media_codecs.xml`（cupid-common 版，23 个 `OMX.allwinner` 声明）后，实际播放仍选择 `c2.android.avc.decoder`（Codec2 软解）
+- 判断：硬件解码的缺口不在组件库与声明，而在 **treble 媒体栈接线**（C2 硬件 store / OMX 选择路径）、**ION→显示输出链路**、**SELinux cedar_dev 策略**——与 `media-compat.rc` 注释提到的「donor ION 解引用崩溃」一致。此为「not qualified」的实际工作量。
+
+## 六、实测构建性能
+
+| 阶段 | 数据 |
+| --- | --- |
+| 总步数（eng 构建图）| 80,351 |
+| .o 产出速率（j8, Rosetta）| 峰值 ~90 个/2min（j4 时期 45/2min）|
+| 净构建时长 | 约 12–20 小时（含多轮环境修复中断；原生 x86 预计 6–12h）|
+| 峰值内存 | ~3-4 GB（j8），soong 分析 ~1GB 单核长段 |
+| 最终打包 | system.raw 8GB + vendor.raw 2GB 展开 + 30GB 拼装 + gzip ≈ 40 分钟 |
+
+## 七、已知未解决
+
+1. **硬件解码接线**（CedarX→treble 媒体栈）——组件全在，需开发工程
+2. **蓝牙**：固件已随 vendor 继承（`/vendor/firmware/rtlbt/` 实机确认 ✓），但 hciattach 工具、BT 协议栈 APK、HAL 均缺；SDK 内有 `hardware/sprd/rftest-tools/hciattach` 源码可编
+3. **OTG 主机模式**：内核/DTB 层，公开构建不覆盖
+4. **dexpreopt=false 的首启耗时**：boot04 混合版实测 boot_completed 在数分钟内（0.0.4 ramdisk 的 user 路径缓存生效），但 PMS 后台现场编译仍在持续一段时间；建议烧卡后插电耐心等待
+
+## 八、可复用脚本清单（本次实战沉淀）
+
+- `manifest-edit.py`：受管文件修改后的 manifest 三层同步（源→manifest→设备端）
+- `build-launch.sh`：清锁 + `ROC_J`/`ROC_CCACHE`/`ROC_ALLOW_ENG` 参数化发射
+- `start.sh`：容器/loop 挂载/swap 复活（Mac 睡眠后恢复）
+- `card-test.sh`：TF 卡写读一致性 1GB 快测
+
+（脚本本体在构建工作区，随本文档归档于 fork 仓库 docs 目录附件。）

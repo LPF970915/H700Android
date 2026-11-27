@@ -24,7 +24,8 @@ if [[ ${1:-} != --inside ]]; then
 fi
 shift
 exec 9>/tmp/h700-android10-low-pressure.lock
-flock -n 9 || { echo 'Another H700 build or packaging task is active' >&2; exit 2; }
+if [ -e /tmp/h700-android10-low-pressure.lock ]; then echo 'Another H700 build or packaging task is active' >&2; exit 2; fi
+touch /tmp/h700-android10-low-pressure.lock
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 GOMAXPROCS=1
 export GOGC=10 JAVA_TOOL_OPTIONS=-Xmx2048m NINJA_ARGS=-j1 MAKEFLAGS=-j1
 exec "$@"
