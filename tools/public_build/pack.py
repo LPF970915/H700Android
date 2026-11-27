@@ -182,6 +182,27 @@ def main(args):
               (spec['layout']['userdata_offset'], userdata),
               (spec['ranges']['backup_gpt']['offset'], inputs / 'backup_gpt.raw')]
     assemble(raw, spec['raw_bytes'], ranges)
+
+    # ROC_USE_004_BOOT: replace the 0.0.1-template boot chain (first
+    # system_offset bytes) with the official 0.0.4 boot chain, which carries
+    # the roc_N_xxx panel fdt mechanism required for RG35XX Plus displays.
+    # Without this the rebuilt image boots to a black panel on that device.
+    if os.environ.get("ROC_USE_004_BOOT") == "1":
+        src004 = os.environ.get("ROC_004_GZ")
+        if not src004:
+            raise ValueError("ROC_USE_004_BOOT=1 requires ROC_004_GZ")
+        n_prefix = spec["ranges"]["system"]["offset"]
+        written = 0
+        with open(raw, "r+b") as out, gzip.open(src004, "rb") as gz:
+            while written < n_prefix:
+                chunk = gz.read(1024 * 1024)
+                if not chunk:
+                    raise ValueError("0.0.4 image shorter than prefix region")
+                take = min(len(chunk), n_prefix - written)
+                out.seek(written)
+                out.write(chunk[:take])
+                written += take
+        print("ROC_USE_004_BOOT: replaced prefix region (%d bytes) with 0.0.4 official boot chain" % written, flush=True)
     packed = raw.with_suffix('.img.gz')
     with raw.open('rb') as src, packed.open('xb') as dst:
         with gzip.GzipFile(filename='', fileobj=dst, mode='wb', compresslevel=6, mtime=0) as stream:

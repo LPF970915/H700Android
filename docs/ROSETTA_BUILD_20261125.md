@@ -96,6 +96,18 @@
 - 替换硬件版 `media_codecs.xml`（cupid-common 版，23 个 `OMX.allwinner` 声明）后，实际播放仍选择 `c2.android.avc.decoder`（Codec2 软解）
 - 判断：硬件解码的缺口不在组件库与声明，而在 **treble 媒体栈接线**（C2 硬件 store / OMX 选择路径）、**ION→显示输出链路**、**SELinux cedar_dev 策略**——与 `media-compat.rc` 注释提到的「donor ION 解引用崩溃」一致。此为「not qualified」的实际工作量。
 
+## 五点五、004 引导链固化（打包开关）
+
+实机黑屏修复（第三节）已固化为 `pack.py` 的正式开关，重跑打包自动产出可启动版本：
+
+```sh
+ROC_ALLOW_ENG=1 ROC_USE_004_BOOT=1 \
+ROC_004_GZ=/path/to/ROC_OS_ARM64_ver0.0.4.img.gz \
+python3 tools/public_build/pack.py --inputs … --product … --output …
+```
+
+行为：拼装完成后、gzip 之前，将整卡 raw 前 `system.offset`（222,298,112 字节）替换为 0.0.4 官方镜像解压流的对应区域（boot0/SPL/U-Boot/GPT/special/boot-resource/env/boot.img 全套 0.0.4 引导链），并打印替换字节数。未设置开关时行为与原版一致。
+
 ## 六、实测构建性能
 
 | 阶段 | 数据 |
