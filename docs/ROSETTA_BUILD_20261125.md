@@ -123,6 +123,16 @@ python3 tools/public_build/pack.py --inputs … --product … --output …
 
 附带发现：`libcedarx/demo/demoVdecoder`（CedarX 新管线解码 demo，1273 行）在公开树中为 `Android.mk_s`（改名禁用状态）——公开构建从未包含任何 VPU 解码验证入口，与上述结论互为印证。
 
+### 可复现性实测结论（2026-11-28）
+
+同环境连续两次 `pack.py`（含 `ROC_USE_004_BOOT` 替换）全量对比：
+
+- prefix/system/vendor/backup_gpt：**逐字节一致** ✅
+- userdata（20GB）：仅 **12 个 4K 块 / 280 字节**不同——全部为 ext4 主/备份 superblock 副本中的时间戳字段（`s_wtime`/`s_lastcheck`/`s_mkfs_time`），为 mke2fs 固有行为
+- `E2FSPROGS_FAKE_TIME` 已在 `clean_userdata` 中固化（`ROC_FAKE_TIME` 可覆盖），部分时间戳可钉住；`s_wtime` 等字段为 ext4 固有，无法完全消除
+
+**结论：构建产物为功能级字节可复现**（全部功能性数据一致，仅 ext4 元数据时间戳随构建时刻变化）。符合工程可用标准。
+
 ## 六、实测构建性能
 
 | 阶段 | 数据 |

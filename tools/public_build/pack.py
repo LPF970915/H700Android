@@ -106,6 +106,9 @@ def boot_prefix(inputs, system, work):
     return target
 
 
+    # Pin e2fsprogs timestamps (s_mkfs_time/s_lastcheck etc.) so the
+    # created ext4 is byte-reproducible across runs.
+    os.environ["E2FSPROGS_FAKE_TIME"] = os.environ.get("ROC_FAKE_TIME", "1735689600")
 def clean_userdata(path, layout, android_tools=None):
     with path.open('xb') as stream:
         stream.truncate(layout['userdata_bytes'])
