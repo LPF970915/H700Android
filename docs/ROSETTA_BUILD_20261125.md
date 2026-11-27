@@ -108,6 +108,21 @@ python3 tools/public_build/pack.py --inputs … --product … --output …
 
 行为：拼装完成后、gzip 之前，将整卡 raw 前 `system.offset`（222,298,112 字节）替换为 0.0.4 官方镜像解压流的对应区域（boot0/SPL/U-Boot/GPT/special/boot-resource/env/boot.img 全套 0.0.4 引导链），并打印替换字节数。未设置开关时行为与原版一致。
 
+## 五点五、实机 CedarX/VPU 分层侦察（2026-11-27/28, eng+adb root）
+
+| 层 | 测试 | 结果 |
+| --- | --- | --- |
+| 内核设备节点 | `/dev/cedar_dev`（150,0, `u:object_r:cedar_device:s0`）| ✅ 存在，root 可访问（read EINVAL 正常，VPU 为 ioctl-only 设备）|
+| ION 内存 | `ion_alloc_open` 流程 | ✅ 完整走通（`phy offset = 0`）|
+| CedarX 库链 | `libcdc_base`(log) → `ionAlloc` → `libMemAdapter` → `libvdecoder InitializeVideoDecoder` | ✅ 全部可加载执行，CedarX v1.2.0 横幅正常 |
+| 老 demo（libcedarc, 2016）| `vdecoderDemo` | ❌ 参数解析 SIGSEGV + 废弃接口竞态（`VideoStreamFrameNum` NULL 竞态，CEDARC_UNUSE 标记的遗留接口），**demo 自身不可靠** |
+| 硬解选择 | 播放实测（screenrecord mp4）| 走 `c2.android.avc.decoder`（Codec2 软解），OMX.allwinner 未被选择 |
+| CFI 冲突 | vendor 的 CFI-on `libvdecoder/libMemAdapter` 在自编 demo 链中触发 `__cfi_check_fail` | 以全 non-CFI 自编链（树源码重编 libvdecoder/libMemAdapter）绕开确认 |
+
+**结论**：VPU 硬件层与驱动、ION、CedarX 库链**底层全部健康**；「not qualified」的真实缺口是 **treble 媒体栈接线**（C2 硬件 store 缺失、OMX.allwinner 选择路径未启用、ION→显示输出链路、SELinux 策略）——即从「库在」到「框架能用」的整段集成从未做。此项为真正的开发工程（预估周级），需要 UART 抓 panic 迭代。
+
+附带发现：`libcedarx/demo/demoVdecoder`（CedarX 新管线解码 demo，1273 行）在公开树中为 `Android.mk_s`（改名禁用状态）——公开构建从未包含任何 VPU 解码验证入口，与上述结论互为印证。
+
 ## 六、实测构建性能
 
 | 阶段 | 数据 |
