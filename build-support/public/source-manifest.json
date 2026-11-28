@@ -17763,6 +17763,16 @@
         "kind": "repository",
         "path": "build-support/public/overlay/device/roc/roc_os_source64/configs/roc-default-home.sh"
       }
+    },
+    {
+      "path": "device/roc/roc_os_source64/configs/bluetooth/rtkbt.conf",
+      "bytes": 857,
+      "sha256": "413ffe746a7be6dd7d02694b69cbf610902015bc14fb5d03f7203d6522d20571",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/device/roc/roc_os_source64/configs/bluetooth/rtkbt.conf"
+      }
     }
   ],
   "base_checks": {
