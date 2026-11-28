@@ -193,6 +193,10 @@ xplayerdemo（CedarX 2.8.0 全栈播放器）在 RG35XX Plus 实机完成直播�
 
 `dumpsys bluetooth_manager`：`enabled: true / state: ON`，地址 `9B:44:0E:7A:4E:D8`（addr_mgt 生成，字节序翻转）。HAL 由 init 正常管理（passthrough 备份路径保留），重启持久化验证通过（开机自动拉起、自动 ON）。**RG35XX Plus 蓝牙从「无栈」到「可用」全程零内核改动。**
 
+### 附：默认桌面一次性供给（roc-default-home）
+
+产品继承源 `roc_os_source64.mk` 的 `roc_removed_destinations` 过滤掉了整批工厂配置脚本（rgsp-firstboot 等），首启无人设置默认桌面 → 三个 HOME 候选弹选择框。新增 `configs/roc-default-home.{rc,sh}`（`BOARD_BLUETOOTH_VENDOR` 同批入镜像）：`boot_completed` 后单次执行 `cmd role add-role-holder android.app.role.HOME com.overdevs.at4k`，写入 `/data/local/roc-default-home/complete-v1` 标记——此后用户在系统选择框或 `set_rgsp_home.sh` 里的任何选择永久优先，脚本不再干预。
+
 ## 八、已知未解决
 
 1. **硬件解码接线**（CedarX→treble 媒体栈）——组件全在，需开发工程
