@@ -133,6 +133,17 @@ python3 tools/public_build/pack.py --inputs … --product … --output …
 
 **结论：构建产物为功能级字节可复现**（全部功能性数据一致，仅 ext4 元数据时间戳随构建时刻变化）。符合工程可用标准。
 
+### IPTV 直播流硬解实测（2026-11-28）
+
+xplayerdemo（CedarX 2.8.0 全栈播放器）在 RG35XX Plus 实机完成直播流硬解验证：
+
+- 测试方法：Mac ffmpeg 向局域网发 MPEG-TS 组播流（`udp://239.255.0.1:1234`，H.264 640×480 源），掌机 xplayerdemo 播放 45 秒
+- 结果：TS demux 实时对齐（TSResync 为直播流正常特征）→ 视频流识别（640×480）→ VPU 初始化（624MHz，芯片版本 3301000012011）→ H264 硬解码连续运行 → 播放控制（play/display/stop/quit）全部正常，零崩溃
+- 已知限制：CedarX 内嵌 2017 年 OpenSSL 仅支持 TLS 1.0/1.1，**https 源会被现代服务器以 TLSV1_ALERT_PROTOCOL_VERSION 拒绝**——IPTV 源需选 http/udp 组播形态；裸 H.264 ES 无 parser 支持，需容器格式（mp4/ts/mkv）
+- 组件注册接线结论复核：官方 vendor CedarX 库链（CFI-on）+「启动时 dlopen libaw*.so 组件」的方式，硬解全链可用；「not qualified」的缺口确认为框架层从未做组件加载与注册
+
+**综合判定：自建系统卡的 IPTV 硬解播放能力验证通过，超出官方 0.0.4 的能力集。**
+
 ## 六、实测构建性能
 
 | 阶段 | 数据 |
