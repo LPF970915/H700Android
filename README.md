@@ -19,7 +19,7 @@
 
 ## 源码与自行构建
 
-仓库提供 H700 适配层、源码覆盖、构建与验证工具及公开工程记录；大型基础源码和镜像通过网盘获取。当前公共 Android 覆盖层含 **1,766 个目标、633 个仓库输入**，已包括 Navigation18 和 ViewRoot 导航保护。
+仓库提供 H700 适配层、源码覆盖、构建与验证工具及公开工程记录；大型基础源码和镜像通过网盘获取。当前公共 Android 覆盖层含 **1,775 个目标、642 个仓库输入**，已包括 Navigation18 和 ViewRoot 导航保护。
 
 真实生产构建已完成 framework、双 ABI ART 及依赖 preopt，其产物继续包含在 0.0.4。公共构建入口仍从指定 **0.0.1 提取 kernel、DTB、bootloader 和基础 ramdisk**。公共指南的 Android 用户空间重编范围与作者的增量整卡封装范围见[构建验证状态](docs/PUBLIC_BUILD_STATUS.md)；最新组件与依赖入口见[源码地图](docs/TEST10_SOURCE_MAP.md)。
 
@@ -30,16 +30,27 @@
 
 构建者使用自己的签名密钥；官方私钥、设备身份和原始运行日志不公开。仓库不提供游戏 ROM 或商业游戏资源，各第三方组件保留各自许可。
 
-## 社区实测：Apple Silicon (Rosetta) 构建全流程已验证
+## 社区实测：Rosetta 构建验证与实机能力增量（2026-11-25 起）
 
-2026-11-25 至 11-27，社区构建者在 **Apple M4 + OrbStack Rosetta x86_64 容器**（Ubuntu 24.04）上完成了公开构建流程的首次端到端实测：
+2026-11-25 至 11-28，社区构建者在 **Apple M4 + OrbStack Rosetta x86_64 容器**（Ubuntu 24.04）上完成了公开构建流程的首次端到端实测，并在 **RG35XX Plus 实机**上做出一系列增量修复：
 
-- 全量构建成功（eng 图 80,351 步，-j8，约 12–20 小时），产物已在 **RG35XX Plus 实机启动运行**（`eng.root.20261125.194637`，自签 dev-keys）。
-- 实机发现一项**公开流程关键缺陷**：0.0.1 引导资产的 `env` 不含 0.0.3+ 的 `roc_N_xxx` 面板 fdt 注入机制，产物在 RG35XX Plus 上必然黑屏；实机修复方式为以 **0.0.4 官方引导区（前 212 MiB）覆盖自编镜像头部**、保留自编 system/vendor 后启动成功。
+- 全量构建成功（eng 图 80,351 步，-j8，约 12–20 小时），产物已在实机启动运行（`eng.root.20261125.194637`，自签 dev-keys）。
+- 实机发现一项**公开流程关键缺陷**：0.0.1 引导资产的 `env` 不含 0.0.3+ 的 `roc_N_xxx` 面板 fdt 注入机制，产物在 RG35XX Plus 上必然黑屏；修复已固化为 `pack.py` 的 `ROC_USE_004_BOOT` 开关（以 0.0.4 官方引导区前 212 MiB 覆盖自编镜像头部）。
 - 共记录 **16 项公开指南未覆盖的环境差异与修复**（符号链接实体化、longan 并排放置、toybox/nsjail/cgroup 自检、dex2oatd Rosetta 溢出、manifest 三层锁同步、FAT 卷挂载写干扰等）。
-- **蓝牙全栈打通（2026-11-28）**：RTL8821CS BT 经 uart1 H5 固件下载/HCI 初始化实测可用——真根因是 vendor lib 从不断言 RTS（芯片 CTS 接在 uart1 RTS 上，被禁止发送），配合 VINTF/特权应用/sepolicy 等 10 项用户态修复，全程零内核改动。详见实录第七节。
 
-完整实录（含逐项修复、制品清单与哈希、实测性能、vendor CedarX 栈审计）见 [Rosetta 构建实录](docs/ROSETTA_BUILD_20261125.md)。
+### 实机能力增量（相对官方 0.0.4）
+
+| 能力 | 状态 | 摘要 |
+| --- | --- | --- |
+| IPTV/直播硬解播放（CedarX 直连通道） | ✅ 实测 | xplayerdemo 播 UDP 组播流：VPU 624MHz、H.264 连续解码零崩溃。注意内嵌 2017 年 OpenSSL 仅支持 TLS 1.0/1.1，IPTV 源需 http/udp 形态 |
+| 蓝牙（RTL8821CS） | ✅ 实测 | uart1 H5 全栈：固件下载 132 块/1.15s、HCI 序列全绿、Adapter 稳定 ON、重启持久。真根因是 vendor lib 从不断言 RTS（芯片 CTS 接在 uart1 RTS 上被禁止发送），共 10 项用户态修复，零内核改动 |
+| 首启默认桌面 AT4K | ✅ | 一次性供给（`roc-default-home`）：写 HOME 角色后落标记，用户此后任何选择永久优先 |
+| 单 HOME 精简 | ✅ | 移除 RGSPLauncher 与 Launcher3QuickStep（约 8.7M），镜像仅 AT4K 一个桌面 |
+| 卡刷包可复现 | ✅ | 同环境两次 pack 逐字节一致（仅 ext4 固有时间戳差异）；`ROC_USE_004_BOOT` + `E2FSPROGS_FAKE_TIME` 固化 |
+
+仍在开发清单上：**VPU 系统级硬解接线**（CedarX 直连已可用，但 MediaCodec/Codec2 框架选择路径未注册 allwinner 组件，普通 App 仍走软解，预估周级）与 **OTG 主机模式**（内核/DTB 层，公开构建不覆盖）。
+
+完整实录（逐项修复、制品清单与哈希、实测性能、CedarX/VPU 分层侦察与蓝牙排障全记录）见 [Rosetta 构建实录](docs/ROSETTA_BUILD_20261125.md)。
 
 ## 反馈
 
