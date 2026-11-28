@@ -616,8 +616,8 @@
     },
     {
       "path": "device/roc/rgsp/h700_rgsp.mk",
-      "bytes": 9985,
-      "sha256": "24b9b02dead1ee55681e3aa672cbef0e5ce53e6ba516ea5bd6c54a336d7a3979",
+      "bytes": 10234,
+      "sha256": "7ffabb908325da24704c0a2897f87e6fc86108634d642d9dc9f5d671177cc7a2",
       "mode": 420,
       "input": {
         "kind": "repository",
