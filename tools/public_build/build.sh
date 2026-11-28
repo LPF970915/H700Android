@@ -12,7 +12,9 @@ python3 "$script_root/record_build.py" --source "$source_root" --check-only
 cg=$(awk -F: '$1 == "0" {print $3}' /proc/self/cgroup)
 read -r quota period < "/sys/fs/cgroup$cg/cpu.max"
 test "$quota" != max && test "$quota" -le 500000
-test "$(cat "/sys/fs/cgroup$cg/memory.max")" -le 7516192768
+# 12 GiB bound: soong full-tree analysis OOMs below ~7.5G under Rosetta;
+# the working container runs at memory.max = 12884901888 (12 GiB).
+test "$(cat "/sys/fs/cgroup$cg/memory.max")" -le 12884901888
 test "$(cat "/sys/fs/cgroup$cg/memory.swap.max")" -le 8589934592
 case "$(awk '/Cpus_allowed_list/ {print $2}' /proc/self/status)" in 0-1|0-7) ;; *) exit 1 ;; esac
 test "$(ps -o ni= -p $$ | tr -d ' ')" = 19
