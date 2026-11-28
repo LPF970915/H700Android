@@ -37,6 +37,7 @@
 - 全量构建成功（eng 图 80,351 步，-j8，约 12–20 小时），产物已在 **RG35XX Plus 实机启动运行**（`eng.root.20261125.194637`，自签 dev-keys）。
 - 实机发现一项**公开流程关键缺陷**：0.0.1 引导资产的 `env` 不含 0.0.3+ 的 `roc_N_xxx` 面板 fdt 注入机制，产物在 RG35XX Plus 上必然黑屏；实机修复方式为以 **0.0.4 官方引导区（前 212 MiB）覆盖自编镜像头部**、保留自编 system/vendor 后启动成功。
 - 共记录 **16 项公开指南未覆盖的环境差异与修复**（符号链接实体化、longan 并排放置、toybox/nsjail/cgroup 自检、dex2oatd Rosetta 溢出、manifest 三层锁同步、FAT 卷挂载写干扰等）。
+- **蓝牙全栈打通（2026-11-28）**：RTL8821CS BT 经 uart1 H5 固件下载/HCI 初始化实测可用——真根因是 vendor lib 从不断言 RTS（芯片 CTS 接在 uart1 RTS 上，被禁止发送），配合 VINTF/特权应用/sepolicy 等 10 项用户态修复，全程零内核改动。详见实录第七节。
 
 完整实录（含逐项修复、制品清单与哈希、实测性能、vendor CedarX 栈审计）见 [Rosetta 构建实录](docs/ROSETTA_BUILD_20261125.md)。
 

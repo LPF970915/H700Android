@@ -37,3 +37,7 @@ BOARD_SEPOLICY_DIRS += device/roc/rgsp/sepolicy
 # under x86-on-ARM translation. Disable dexpreopt; the device compiles
 # its own boot image on first boot (slow first boot, builds much faster).
 WITH_DEXPREOPT := false
+
+# RTL8821CS BT bring-up: enable Realtek H5 vendor stack
+BOARD_HAVE_BLUETOOTH_RTK := true
+BOARD_HAVE_BLUETOOTH_NAME := rtl8821c

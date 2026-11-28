@@ -154,12 +154,60 @@ xplayerdemo（CedarX 2.8.0 全栈播放器）在 RG35XX Plus 实机完成直播�
 | 峰值内存 | ~3-4 GB（j8），soong 分析 ~1GB 单核长段 |
 | 最终打包 | system.raw 8GB + vendor.raw 2GB 展开 + 30GB 拼装 + gzip ≈ 40 分钟 |
 
-## 七、已知未解决
+## 七、蓝牙全栈打通实录（2026-11-28，继 VPU 之后第二个已关闭项）
+
+### 起点：三大缺陷之二「蓝牙无栈」
+
+实机只有 `/vendor/firmware/rtlbt/` 固件与内核 rfkill/ttyS1 节点，用户态全缺。全部栈从树内编出：`Bluetooth`（APK）、`android.hardware.bluetooth@1.0-service`（HAL 三件套）、`libbt-vendor`（Realtek 20200109_BT_ANDROID_10.0，uart v5.1.1）、`libbluetooth*` 七件双 ABI 库——树内 BSP（`device/softwinner/common/config/wireless/wireless_config.mk`）的蓝牙块是**现成的**，只是产品从未声明 `BOARD_BLUETOOTH_VENDOR` 使其生效。
+
+### 崩溃循环根因链（三层洋葱）
+
+1. **表层**：AdapterService 5 秒一轮 `Enabled→CRASH→RESTARTED`；`FATAL: hci_layer_android.cc(88) Check failed: status == Status::SUCCESS`。
+2. **中层**：`hw_config_cback, status = 3` → `rtk_notify_hw_h5_init_result(0x03)` —— **status=3 不是芯片回的错误码**，是 `hci_h5.c` 的 sync 重发计时器耗尽后合成的 0xFCEE Command Complete（硬件失败语义）。固件根本没开始下载。
+3. **底层（真根因）**：**RTL8821CS 的 CTS 输入接在 uart1 的 RTS（PG7）上，vendor lib 打开串口后从不断言 RTS → 芯片被禁止发送 → 主机侧永远等不到 sync 应答**。自研探针（`h5probe`）断言 RTS 后芯片立刻开口：H5 SYNC_REQ/SYNC_RESP/CONFIG_REQ 连续发流，115200 精确、帧校验和全部自洽（注意其 link-control 类型码为 0xF——`H5_LINK_CTL_PKT`，与 RTL lib 一致）。
+
+### 修复清单（全部已入树 + fork overlay）
+
+| # | 文件 | 修复 |
+| --- | --- | --- |
+| 1 | `hardware/realtek/bluetooth/libbt-vendor/src/userial_vendor.c` | **核心修复**：`userial_vendor_open` 末尾 `TIOCMSET` 断言 RTS/DTR |
+| 2 | 同上 | 接收装配器 `invalid data type` 硬 `assert` → 改为跳过坏字节重新同步（线上偶发位翻转不再杀死整个栈） |
+| 3 | `device/roc/rgsp/h700_rgsp.mk` | `BOARD_BLUETOOTH_VENDOR := realtek`（须在 `wireless_config.mk` include 之前赋值——`get_file_config` 回退到该变量）→ 激活 BSP 全蓝牙块 |
+| 4 | `device/roc/rgsp/manifest.xml` | VINTF `IBluetoothHci/default` 条目（BSP 块里的 `DEVICE_MANIFEST_FILE +=` 在 product 阶段是死代码——该变量只在 BoardConfig 阶段生效，wifi 的 supplicant 条目是作者手写进 rgsp manifest 的） |
+| 5 | `hardware/interfaces/bluetooth/1.0/default/android.hardware.bluetooth@1.0-service.rc` | 补 `interface android.hardware.bluetooth@1.0::IBluetoothHci default` 行（否则 hwservicemanager 的 `ctl.interface_start` 找不到服务） |
+| 6 | `packages/apps/Bluetooth/Android.mk` | `LOCAL_PRIVILEGED_MODULE := true`（PBAP/MAP 需要通讯录/SMS 特权运行时授权，装 `/system/app` 会 `SecurityException` 拖死整栈） |
+| 7 | `frameworks/base/data/etc/privapp-permissions-platform.xml` | `com.android.bluetooth` 权限白名单块（contacts/sms/phone 等 14 项） |
+| 8 | `device/roc/rgsp/sepolicy/hal_bluetooth_default_bt.te` | `hal_bluetooth_default` 对 `hci_attach_dev`（/dev/ttyS1）与 `sysfs_bluetooth_writable`（rfkill）的允许规则（BSP 自己的 .te 只放了 `serial_device`，类型对不上） |
+| 9 | `device/roc/rgsp/roc-bt.rc` + COPY_FILES | uart/rfkill 属主 0666/bluetooth 安全网 |
+| 10 | 地址属性 | `ro.bt.bdaddr_path=/sys/class/addr_mgt/addr_bt`（addr_mgt 驱动生成 `D8:4E:7A:0E:44:9B`；HAL 服务 `BluetoothAddress::get_local_address` 读不到即 FATAL 自杀） |
+
+### 附带发现
+
+- SDIO `0x024c:0xC821` 即 RTL8821CS 的 SDIO ID（与 rtl8821cs 驱动表一致），不是换过芯片。
+- 硬件侧全部健康：uart1（PG6-9）复用 func2 正确、PG19 使能脚高电平、32k LPO（PG10 func3，`losc_out` 32768Hz）运行——作者 BSP 的 DT 三节点（bt/btlpm/uart1）与主线 Linux `sun50i-h700-anbernic-rg35xx-plus.dts` 一致。
+- 固件下载实测：`HW_CFG_DL_FW_PATCH` 132 块 1.15 秒全零错误；HCI 启动序列（Reset→0x0C33→0x1001→0x1009→0x1002→0x1004→…→0x0C52）逐条应答。
+- **BluetoothManagerService 保护机制**：累计崩溃 1277 次后停止重试（dumpsys 可见），调试期间需重启清零。
+- 偶发串口噪声（多波特率下不变的 `4d fd/4f fc` 字节串）——非芯片信号，疑似板级串扰；修复 #2 的宽容跳过即可消化。
+
+### 实测结论
+
+`dumpsys bluetooth_manager`：`enabled: true / state: ON`，地址 `9B:44:0E:7A:4E:D8`（addr_mgt 生成，字节序翻转）。HAL 由 init 正常管理（passthrough 备份路径保留），重启持久化验证通过（开机自动拉起、自动 ON）。**RG35XX Plus 蓝牙从「无栈」到「可用」全程零内核改动。**
+
+## 八、已知未解决
 
 1. **硬件解码接线**（CedarX→treble 媒体栈）——组件全在，需开发工程
-2. **蓝牙**：固件已随 vendor 继承（`/vendor/firmware/rtlbt/` 实机确认 ✓），但 hciattach 工具、BT 协议栈 APK、HAL 均缺；SDK 内有 `hardware/sprd/rftest-tools/hciattach` 源码可编
-3. **OTG 主机模式**：内核/DTB 层，公开构建不覆盖
-4. **dexpreopt=false 的首启耗时**：boot04 混合版实测 boot_completed 在数分钟内（0.0.4 ramdisk 的 user 路径缓存生效），但 PMS 后台现场编译仍在持续一段时间；建议烧卡后插电耐心等待
+2. **OTG 主机模式**：内核/DTB 层，公开构建不覆盖
+3. **dexpreopt=false 的首启耗时**：boot04 混合版实测 boot_completed 在数分钟内（0.0.4 ramdisk 的 user 路径缓存生效），但 PMS 后台现场编译仍在持续一段时间；建议烧卡后插电耐心等待
+
+## 九、可复用脚本清单（本次实战沉淀）
+
+- `manifest-edit.py`：受管文件修改后的 manifest 三层同步（源→manifest→设备端）
+- `build-launch.sh`：清锁 + `ROC_J`/`ROC_CCACHE`/`ROC_ALLOW_ENG` 参数化发射
+- `start.sh`：容器/loop 挂载/swap 复活（Mac 睡眠后恢复）
+- `card-test.sh`：TF 卡写读一致性 1GB 快测
+- `h5probe`（树内 `vendor/roc-tools/h5probe`，`m h5probe`）：H5 链路裸串口探针——RTS 断言/硬件流控/内部环回/TCSETS2 自定义波特率四模式，任何 RTL H5 芯片 UART 排障通用
+
+（脚本本体在构建工作区，随本文档归档于 fork 仓库 docs 目录附件。）
 
 ## 八、可复用脚本清单（本次实战沉淀）
 

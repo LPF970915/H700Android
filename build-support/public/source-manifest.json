@@ -86,8 +86,8 @@
     },
     {
       "path": "device/roc/rgsp/BoardConfig.mk",
-      "bytes": 1665,
-      "sha256": "42f83b7d1c7c439f9b240462bd80957a79e7ac9383d3ce2cc8a75711d282dbbb",
+      "bytes": 1793,
+      "sha256": "b77d2acbf2bdd4efa0178926439a62714414d38b580607a87417e014b6bcfdda",
       "mode": 511,
       "input": {
         "kind": "repository",
@@ -616,8 +616,8 @@
     },
     {
       "path": "device/roc/rgsp/h700_rgsp.mk",
-      "bytes": 10234,
-      "sha256": "7ffabb908325da24704c0a2897f87e6fc86108634d642d9dc9f5d671177cc7a2",
+      "bytes": 9487,
+      "sha256": "85bae8a2e559b89aa091c9dd662874e22100fb389b36ce1c62dce8fd702e8d67",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -727,12 +727,12 @@
     },
     {
       "path": "device/roc/rgsp/manifest.xml",
-      "bytes": 2006,
-      "sha256": "221457958fa98a4c01c9a877225802e5166837beecc6bbf295f25649e8f05ff2",
-      "mode": 511,
+      "bytes": 2334,
+      "sha256": "1e54f380cdf5611d208b0535a800b9d84b0a958a1625c846ffb57a870ff52d46",
+      "mode": 420,
       "input": {
         "kind": "repository",
-        "path": "android/h700-android10/device/roc/rgsp/manifest.xml"
+        "path": "build-support/public/overlay/device/roc/rgsp/manifest.xml"
       }
     },
     {
@@ -17672,6 +17672,76 @@
       "input": {
         "kind": "repository",
         "path": "android/h700-android10/snapshots/v5i-native35-20261028/system/vold/model/PublicVolume.cpp"
+      }
+    },
+    {
+      "path": "device/roc/rgsp/sepolicy/hal_bluetooth_default_bt.te",
+      "bytes": 372,
+      "sha256": "d40a65f24743467a7899c392bb4f0c320ceeeb4c9e1597a6fafb3b62d0525ec2",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/device/roc/rgsp/sepolicy/hal_bluetooth_default_bt.te"
+      }
+    },
+    {
+      "path": "device/roc/rgsp/roc-bt.rc",
+      "bytes": 313,
+      "sha256": "932d28ac8b22cf626909c0a4285671746b5ce943dc2eebe1cc8e0b76618b173c",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/device/roc/rgsp/roc-bt.rc"
+      }
+    },
+    {
+      "path": "packages/apps/Bluetooth/Android.mk",
+      "bytes": 3191,
+      "sha256": "ac78a0dd7ff5de117307e02fdddea0ed4c176f55f7af47ea0bfe1f129869417d",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/packages/apps/Bluetooth/Android.mk"
+      }
+    },
+    {
+      "path": "frameworks/base/data/etc/privapp-permissions-platform.xml",
+      "bytes": 21193,
+      "sha256": "f9d88b99416b8e0996e95c93ec5f9dc41ede97687583229e7a10d263d52141ad",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/frameworks/base/data/etc/privapp-permissions-platform.xml"
+      }
+    },
+    {
+      "path": "hardware/realtek/bluetooth/libbt-vendor/src/userial_vendor.c",
+      "bytes": 87323,
+      "sha256": "8f21949379b34aee4353715a41a16674ffa994ad4f3b2fc381bdf991786a3d84",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/hardware/realtek/bluetooth/libbt-vendor/src/userial_vendor.c"
+      }
+    },
+    {
+      "path": "device/roc/roc_os_source64/configs/bluetooth/bdroid_buildcfg.h",
+      "bytes": 144,
+      "sha256": "59d21dd57ec4aad56d433632a218f2626e9961427fcdcf1d61a43a8e982efe7e",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/device/roc/roc_os_source64/configs/bluetooth/bdroid_buildcfg.h"
+      }
+    },
+    {
+      "path": "hardware/interfaces/bluetooth/1.0/default/android.hardware.bluetooth@1.0-service.rc",
+      "bytes": 296,
+      "sha256": "0314ab9f731a4cd299d4782c5ad9c1507c2d3a4cb7750b976bfdc08f60d0e9e5",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/hardware/interfaces/bluetooth/1.0/default/android.hardware.bluetooth@1.0-service.rc"
       }
     }
   ],
