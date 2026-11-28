@@ -38,7 +38,9 @@ PRODUCT_COPY_FILES += \
     device/roc/rgsp/rgsp-input-prepare.sh:$(TARGET_COPY_OUT_VENDOR)/bin/rgsp-input-prepare.sh \
     device/roc/rgsp/rgsp-kmsg-start.sh:$(TARGET_COPY_OUT_VENDOR)/bin/rgsp-kmsg-start.sh
 
-PRODUCT_PACKAGES += rgsp_kmsg_logger RGSPLauncher AT4K RGSPNavigation
+# RGSPLauncher removed: AT4K is the default HOME; launcher3 kept out of the
+# release candidate separately (see roc_os_release_candidate.mk).
+PRODUCT_PACKAGES += rgsp_kmsg_logger AT4K RGSPNavigation
 
 # CedarX IPTV hardware-decode player (xplayerdemo + xplayer stack)
 PRODUCT_PACKAGES += xplayerdemo libxplayer libcdx_playback libcdx_common libcdx_base

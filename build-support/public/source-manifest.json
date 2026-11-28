@@ -616,8 +616,8 @@
     },
     {
       "path": "device/roc/rgsp/h700_rgsp.mk",
-      "bytes": 9487,
-      "sha256": "85bae8a2e559b89aa091c9dd662874e22100fb389b36ce1c62dce8fd702e8d67",
+      "bytes": 9616,
+      "sha256": "8ec7bd2ffcd646891488e779bd6097b74b5a7299c2efd7e4a713c8b21fc21726",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -2196,8 +2196,8 @@
     },
     {
       "path": "device/roc/roc_os_release_candidate/roc_os_release_candidate.mk",
-      "bytes": 5961,
-      "sha256": "f519ffaf69f18e0fed0d240509a28233a78d46e9ba6feb340670f520a925b7a4",
+      "bytes": 6183,
+      "sha256": "30c7c90578a2935783c7d0ca3c5c921a31c4394c190ebeaa39a586e387f833b2",
       "mode": 420,
       "input": {
         "kind": "repository",

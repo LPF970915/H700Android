@@ -35,6 +35,9 @@ PRODUCT_COPY_FILES := \
     $(PRODUCT_COPY_FILES)
 PRODUCT_PACKAGES := $(filter-out ROCProvisioning rgsp_kmsg_logger,$(PRODUCT_PACKAGES))
 PRODUCT_PACKAGES := $(filter-out CtsShimPrivPrebuilt CtsShimPrebuilt,$(PRODUCT_PACKAGES))
+# Single-HOME product: AT4K (via ROCReleaseLauncher) is the only launcher.
+# Launcher3QuickStep (~8.7M) arrives via handheld_product.mk inheritance.
+PRODUCT_PACKAGES := $(filter-out Launcher3QuickStep,$(PRODUCT_PACKAGES))
 GLOBAL_REMOVED_PACKAGES += CtsShimPrivPrebuilt CtsShimPrebuilt
 PRODUCT_PACKAGES += ROCReleaseProvisioning roc-power-release ROCReleaseLid ROCTimeDefaults
 PRODUCT_PACKAGES := $(filter-out H700Lid,$(PRODUCT_PACKAGES))
