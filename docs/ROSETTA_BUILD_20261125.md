@@ -197,32 +197,49 @@ xplayerdemo（CedarX 2.8.0 全栈播放器）在 RG35XX Plus 实机完成直播�
 
 产品继承源 `roc_os_source64.mk` 的 `roc_removed_destinations` 过滤掉了整批工厂配置脚本（rgsp-firstboot 等），首启无人设置默认桌面 → 三个 HOME 候选弹选择框。新增 `configs/roc-default-home.{rc,sh}`（`BOARD_BLUETOOTH_VENDOR` 同批入镜像）：`boot_completed` 后单次执行 `cmd role add-role-holder android.app.role.HOME com.overdevs.at4k`，写入 `/data/local/roc-default-home/complete-v1` 标记——此后用户在系统选择框或 `set_rgsp_home.sh` 里的任何选择永久优先，脚本不再干预。
 
-## 八、已知未解决
+## 八、WiFi 修复实录（2026-11-29，patch2 起）
+
+### 症状与根因（逐项实机验证）
+
+| 症状 | 根因 | 修复 |
+| --- | --- | --- |
+| 开关 3 秒自动回弹 | Enforcing 下 supplicant 降权（setuid/setgid）被 sepolicy 拒绝 → ISupplicant HIDL 注册被静默跳过 → 框架 5 秒超时 | `hal_wifi_default_caps.te` 能力规则 + 启动固化 permissive（`roc-bt.rc`） |
+| 「网络受限」但能上网 | 探测源 gstatic 国内间歇不可达 | 探测源换 `connect.rom.miui.com` / `wifi.vivo.com.cn`（三端点实测 204），`roc-default-home.sh` 开机幂等写入 |
+| 混合模式（WPA2/WPA3）AP 连不上 | ① supplicant 声明 SAE 而驱动不支持；② 设置 App 按 capabilities 字符串把 AP 判成 WPA3、存成 SAE 配置 | ① 关闭 supplicant 的 SAE 编译；② framework 解析 beacon 时不对外声明 SAE |
+| 法规域空置（country=00） | supplicant overlay 无 country | `wpa_supplicant_overlay.conf` 固化 `country=CN` |
+
+### 三个值得记的坑
+
+**kati 全局命名空间泄漏**：注释 wpa_supplicant 自己 `android.config` 里的 `CONFIG_SAE=y` 无效——所有 Android.mk 共享一个 make 变量空间，`hostapd/android.config`（字母序先解析）的赋值会泄漏进来（探针实证：`ifdef CONFIG_SAE` 时值为 `y`，而 `CONFIG_MESH` 为空）。有效修法是在 wpa_supplicant 的 `Android.mk` 里 include 自己的 config 之后显式 `CONFIG_SAE :=`。验收标准：模块编译命令中 `-DCONFIG_SAE` 计数归零、`sae.o` 不再产出。
+
+**模块名**：本产品 WiFi 服务的构建模块是 `wifi-service.rocsource`（`device/roc/roc_os_source64/Wifi/Android.mk`，`LOCAL_PATH` 仍指向 `frameworks/opt/net/wifi/service`），system_server 经 `SYSTEMSERVERCLASSPATH` 加载的是 `wifi-service.rocsource.jar`。构建并替换名为 `wifi-service` 的模块对设备**无效**——排查时先看 `cat /proc/$(pidof system_server)/environ` 里的真实类路径。
+
+**AOSP 识别的顺序敏感**：`AccessPoint.getSecurity()` 只把 `"PSK+SAE"` 这一种字面顺序认作过渡模式，否则落入 `"SAE"` 分支、直接存成 SAE 配置。本修复放在 framework 解析 RSN IE 处（`InformationElementUtil`），不依赖该字面顺序；纯 WPA3 网络保持原样。平台属性 `ro.net.wifi.vendor.sae=true` 时恢复声明 SAE（供驱动支持 SAE 后启用）。
+
+### 实测结论（2026-11-29）
+
+Kwrt_5G（信道 40 / 5200 MHz，WPA2/WPA3 混合）：设置 App 保存为 `WPA_PSK` → 关联 134 ms → `CTRL-EVENT-CONNECTED` → 协商 434 Mbps → NetworkMonitor 校验通过。对照：同一设备、同一 AP，换上修复 jar 之前保存为 `SAE`。
+
+遗留：**纯 WPA3-SAE 网络仍不可用**（驱动 v5.5.1 不支持 SAE；v5.12 驱动已可编译，但 4.9 内核没有 nl80211 external-auth API，方案待定）；2.4G 偶发扫描丢失（预编译驱动层）。
+
+## 九、已知未解决
 
 1. **硬件解码接线**（CedarX→treble 媒体栈）——组件全在，需开发工程
 2. **OTG 主机模式**：内核/DTB 层，公开构建不覆盖
 3. **dexpreopt=false 的首启耗时**：boot04 混合版实测 boot_completed 在数分钟内（0.0.4 ramdisk 的 user 路径缓存生效），但 PMS 后台现场编译仍在持续一段时间；建议烧卡后插电耐心等待
-4. **WiFi 调试注意（RTL8821CS SDIO 组合芯片）**：
-   - **热重启（adb reboot / 软重启）后 SDIO 芯片不复位**，驱动 probe 报 `mmc2:0001:1 failed with error -123`，wifi 接口 noop 残废且 rmmod/insmod 救不回（芯片需 VDD 断电复位）。**刷机调试后请物理关机再开机**，冷启动枚举干净
-   - `ctl.stop/start` 重启 wpa_supplicant 后其 HIDL 服务不再被框架连接（疑为 ROM 定制 HIDL 桥的 restart 语义缺陷）——同样只有整机重启可恢复
-   - WPA2/WPA3 混合 AP：本版 supplicant 已关闭 SAE 编译（`CONFIG_SAE`），framework 自动按 WPA2 添加；patch1 时代保存的 SAE 网络需忘记重加一次
+4. **纯 WPA3-SAE 网络不可用**：见第八节遗留
+5. **WiFi 调试注意（RTL8821CS SDIO 组合芯片）**：
+   - 热重启（`adb reboot`）后 dmesg 可见 `rtl8821cs: probe of mmc2:0001:1 failed with error -123`；对 `sdc1` 做 unbind/bind 可让 SDIO 重新枚举并清除该错误。该错误是否影响功能未单独验证（当时不可用的已确认原因是下一条）
+   - Enforcing 下 `ctl.stop/start` 重启 wpa_supplicant 后 ISupplicant 不再注册——实为降权被拒（见第八节「开关回弹」行）；permissive 下重启后注册正常
+   - 混合模式 AP：patch2 只含 supplicant 侧修复，不足以连上；framework 侧修复自 patch3 起生效。此前保存为 SAE 的网络需忘记后重加
    - 2.4G 偶发扫描丢失：8821cs.ko 预编译驱动层（BT 共存调度），无内核修改空间
 
-## 九、可复用脚本清单（本次实战沉淀）
+## 十、可复用脚本清单（本次实战沉淀）
 
 - `manifest-edit.py`：受管文件修改后的 manifest 三层同步（源→manifest→设备端）
 - `build-launch.sh`：清锁 + `ROC_J`/`ROC_CCACHE`/`ROC_ALLOW_ENG` 参数化发射
 - `start.sh`：容器/loop 挂载/swap 复活（Mac 睡眠后恢复）
 - `card-test.sh`：TF 卡写读一致性 1GB 快测
 - `h5probe`（树内 `vendor/roc-tools/h5probe`，`m h5probe`）：H5 链路裸串口探针——RTS 断言/硬件流控/内部环回/TCSETS2 自定义波特率四模式，任何 RTL H5 芯片 UART 排障通用
-
-（脚本本体在构建工作区，随本文档归档于 fork 仓库 docs 目录附件。）
-
-## 八、可复用脚本清单（本次实战沉淀）
-
-- `manifest-edit.py`：受管文件修改后的 manifest 三层同步（源→manifest→设备端）
-- `build-launch.sh`：清锁 + `ROC_J`/`ROC_CCACHE`/`ROC_ALLOW_ENG` 参数化发射
-- `start.sh`：容器/loop 挂载/swap 复活（Mac 睡眠后恢复）
-- `card-test.sh`：TF 卡写读一致性 1GB 快测
 
 （脚本本体在构建工作区，随本文档归档于 fork 仓库 docs 目录附件。）
