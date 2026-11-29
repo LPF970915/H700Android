@@ -17803,6 +17803,16 @@
         "kind": "repository",
         "path": "build-support/public/overlay/external/wpa_supplicant_8/wpa_supplicant/android.config"
       }
+    },
+    {
+      "path": "device/roc/rgsp/sepolicy/hal_wifi_default_caps.te",
+      "bytes": 422,
+      "sha256": "829f2c6a0c2163cccea9d2133fbd8c56d9055eb29c77ea840eb66f450b93f9e0",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/device/roc/rgsp/sepolicy/hal_wifi_default_caps.te"
+      }
     }
   ],
   "base_checks": {
