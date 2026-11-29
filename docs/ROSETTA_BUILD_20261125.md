@@ -202,6 +202,11 @@ xplayerdemo（CedarX 2.8.0 全栈播放器）在 RG35XX Plus 实机完成直播�
 1. **硬件解码接线**（CedarX→treble 媒体栈）——组件全在，需开发工程
 2. **OTG 主机模式**：内核/DTB 层，公开构建不覆盖
 3. **dexpreopt=false 的首启耗时**：boot04 混合版实测 boot_completed 在数分钟内（0.0.4 ramdisk 的 user 路径缓存生效），但 PMS 后台现场编译仍在持续一段时间；建议烧卡后插电耐心等待
+4. **WiFi 调试注意（RTL8821CS SDIO 组合芯片）**：
+   - **热重启（adb reboot / 软重启）后 SDIO 芯片不复位**，驱动 probe 报 `mmc2:0001:1 failed with error -123`，wifi 接口 noop 残废且 rmmod/insmod 救不回（芯片需 VDD 断电复位）。**刷机调试后请物理关机再开机**，冷启动枚举干净
+   - `ctl.stop/start` 重启 wpa_supplicant 后其 HIDL 服务不再被框架连接（疑为 ROM 定制 HIDL 桥的 restart 语义缺陷）——同样只有整机重启可恢复
+   - WPA2/WPA3 混合 AP：本版 supplicant 已关闭 SAE 编译（`CONFIG_SAE`），framework 自动按 WPA2 添加；patch1 时代保存的 SAE 网络需忘记重加一次
+   - 2.4G 偶发扫描丢失：8821cs.ko 预编译驱动层（BT 共存调度），无内核修改空间
 
 ## 九、可复用脚本清单（本次实战沉淀）
 
