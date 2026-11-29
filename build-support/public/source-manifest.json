@@ -17756,8 +17756,8 @@
     },
     {
       "path": "device/roc/roc_os_source64/configs/roc-default-home.sh",
-      "bytes": 1506,
-      "sha256": "d2c8f244af707c24bda95d046c0e36ce078c9da3fdfe940a7cbf18c8e8810dbf",
+      "bytes": 1513,
+      "sha256": "33177d9181c859ca0afda897fba6a9e30721bcc745c3d25f84a09245ceeaff93",
       "mode": 493,
       "input": {
         "kind": "repository",
