@@ -17823,6 +17823,16 @@
         "kind": "repository",
         "path": "build-support/public/overlay/external/wpa_supplicant_8/wpa_supplicant/Android.mk"
       }
+    },
+    {
+      "path": "frameworks/opt/net/wifi/service/java/com/android/server/wifi/util/ScanResultUtil.java",
+      "bytes": 9630,
+      "sha256": "3b4de48d44d598802829058699830fdf63e396b529089de43410a823ef1e2133",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/frameworks/opt/net/wifi/service/java/com/android/server/wifi/util/ScanResultUtil.java"
+      }
     }
   ],
   "base_checks": {
