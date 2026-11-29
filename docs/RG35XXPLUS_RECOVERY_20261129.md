@@ -1,0 +1,61 @@
+# RG35XX Plus Recovery 移植实录（2026-11-29）
+
+## 成果
+
+RG35XX Plus 有了第一个实机可用的 recovery：**按住 L1+R1 开机进入**，菜单提供
+TF1 整卡备份到 TF2、从 TF2 恢复、从 TF2 刷整卡镜像、USB 大容量存储（TF1 挂到
+电脑）、重启到 Android / bootloader。正常开机零影响（无按键则原样启动 Android）。
+
+基线与产物（社区构建者本机存档，哈希见目录内 `SHA256SUMS`）：
+
+| 产物 | 说明 |
+| --- | --- |
+| `boot-recovery.img` | 刷入 boot 分区（mmcblk0p4）的引导镜像 |
+| `backup/boot-stock.img` | 刷入前的原厂 boot 完整备份（回滚用） |
+| `keycheck_plus.c` | Plus 专用组合键检测（只认 L1+R1 的内核真实码） |
+| `repack.sh` / `verify.sh` | 基于 mkbootimg 的重打包与校验流程 |
+
+## 来源与适配
+
+以 [gtr85566-coder/rocosrg35xxhrecovery](https://github.com/gtr85566-coder/rocosrg35xxhrecovery)
+（RG35XX-**H** 的 initramfs recovery）为参考。该仓库上传时文件名与内容大面积错位
+（`main.c` 里是 shell、`lib.sh` 里是设备树），但其 `recovery-ramdisk.gz` 是完整成品：
+191 个文件，含静态编译的 recovery-ui（LVGL 8.3）/ keycheck / reboot2 与全部脚本。
+
+适配原则：**不替换对方 ramdisk，只取其 `recovery/` 目录（9 个文件）与 `init`
+里的 8 行入口**，注入本机实机 boot 分区解出的 ramdisk（182 个文件）。对拍结果：
+与本机原 ramdisk 逐文件一致，仅多 `recovery/` 与 init 差异。
+
+## 两个必须记录的坑
+
+**1. boot 基线不要用 pack.py 的中间文件。** `pack.py` 先用 0.0.1 模板拼装
+`boot.raw`，之后 `ROC_USE_004_BOOT` 才把整卡前 212 MiB 替换成 0.0.4 官方引导链——
+留在工作目录里的 `boot.raw` 是**替换前**的 0.0.1 模板（kernel/dtb/ramdisk 与实机
+0.0.4 完全不同）。移植取基线的正确做法：直接读设备的 boot 分区（或解最终整卡镜像）。
+
+**2. 按键判定必须以内核实拍为准。** `ANBERNIC-keys.kl` 写着 L1/R1=308/309
+（BUTTON_L1/R1），但那是 Android 层的软映射；内核游戏手柄设备实际上报
+L1=`BTN_WEST`(308)、R1=`BTN_Z`(309)（getevent 实拍多次确认）。最初按 .kl 编的
+keycheck（认 TL/TR）实机无法进入。修正版只认 WEST+Z 后一次通过。同按两键的
+上报完全正常（60 秒监听实拍，无硬件同按限制）。
+
+## 打包与校验流程
+
+1. `unpack_boot.py` 解设备 boot 分区：kernel 17,686,536 B / ramdisk 5,132,410 B /
+   dtb 137,600 B，header v2（page 0x800，地址、cmdline 见 verify 输出）。
+2. 注入：`recovery/` 目录 + init 在 `mkdir -p /dev/pts /dev/socket /android-root`
+   之前插入 8 行入口（按键组合或 cmdline 含 `recovery` 即进 recovery）。
+3. `fakeroot cpio -H newc | gzip -9` 重打 ramdisk（属主归 root），
+   mkbootimg 按原参数重打包（脚本：`repack.sh`）。
+4. 校验（`verify.sh`）：kernel/dtb 与设备原分区**逐字节一致**；ramdisk 往返
+   解包与组装树逐文件一致；boot.img 24.0 MB / 分区 64 MB。
+5. 刷入：`dd` 写 mmcblk0p4 后**整区回读逐字节比对**通过再重启。
+
+## 已知限制
+
+- `adb reboot recovery` 不可用（U-Boot 会寻找不存在的 recovery 分区卡 logo）——
+  参考 README 已注明；进 recovery 只能开机按键或改 cmdline。
+- recovery 界面为英文；对方 UI 源码（LVGL main.c）在残缺仓库中错位存于
+  `backup.sh`，重编前需先确认其与 ramdisk 内二进制的对应关系。
+- 后续计划：在 recovery 中增加「安装升级 zip」菜单（仅写 system/vendor），
+  使版本升级不再需要整卡刷写；工具沉淀于 `tools/rg35xxplus-recovery/`。
