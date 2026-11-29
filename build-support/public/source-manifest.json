@@ -88,7 +88,7 @@
       "path": "device/roc/rgsp/BoardConfig.mk",
       "bytes": 1793,
       "sha256": "b77d2acbf2bdd4efa0178926439a62714414d38b580607a87417e014b6bcfdda",
-      "mode": 511,
+      "mode": 493,
       "input": {
         "kind": "repository",
         "path": "android/h700-android10/device/roc/rgsp/BoardConfig.mk"
@@ -14661,7 +14661,7 @@
       "mode": 420,
       "input": {
         "kind": "repository",
-        "path": "android/h700-android10/device/roc/roc_os_source64/roc_os_source64.mk"
+        "path": "build-support/public/overlay/device/roc/roc_os_source64/roc_os_source64.mk"
       }
     },
     {
@@ -17756,8 +17756,8 @@
     },
     {
       "path": "device/roc/roc_os_source64/configs/roc-default-home.sh",
-      "bytes": 1082,
-      "sha256": "8779f5f75ca280acdcd88aad9e981cac74e888816e4395a5b5fa8ca551527fe8",
+      "bytes": 1506,
+      "sha256": "d2c8f244af707c24bda95d046c0e36ce078c9da3fdfe940a7cbf18c8e8810dbf",
       "mode": 493,
       "input": {
         "kind": "repository",
@@ -17782,6 +17782,26 @@
       "input": {
         "kind": "repository",
         "path": "build-support/public/overlay/build/make/target/product/handheld_product.mk"
+      }
+    },
+    {
+      "path": "hardware/realtek/wlan/config/wpa_supplicant_overlay.conf",
+      "bytes": 31,
+      "sha256": "8aeafc6db92ba44cd80d357a0272d5a142a81ce5a0e22eb574d7092d95e60b32",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/hardware/realtek/wlan/config/wpa_supplicant_overlay.conf"
+      }
+    },
+    {
+      "path": "external/wpa_supplicant_8/wpa_supplicant/android.config",
+      "bytes": 20354,
+      "sha256": "ec213eee81a702f24acabb9f0fff72fad83804d9268102e9b696b2ba7c5bae43",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/external/wpa_supplicant_8/wpa_supplicant/android.config"
       }
     }
   ],
