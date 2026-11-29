@@ -14656,8 +14656,8 @@
     },
     {
       "path": "device/roc/roc_os_source64/roc_os_source64.mk",
-      "bytes": 3099,
-      "sha256": "324f276d35da6dc75b491cc7542c6d574b0e9cb31f471237f3433fa57d001ef3",
+      "bytes": 3010,
+      "sha256": "f2ca2ab5169aae5b3e065b8d7cf47629468b7e57491ea517fb2f75b22403c390",
       "mode": 420,
       "input": {
         "kind": "repository",

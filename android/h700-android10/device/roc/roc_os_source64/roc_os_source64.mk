@@ -25,7 +25,6 @@ roc_removed_destinations := \
     system/etc/init/h700-preinstall.rc system/bin/h700-preinstall.sh \
     system/etc/init/preinstall.rc system/bin/preinstall \
     system/etc/init/rgsp-firstboot.rc system/bin/rgsp-firstboot.sh \
-    system/etc/init/rgsp-navigation-defaults.rc system/bin/rgsp-navigation-defaults.sh \
     system/etc/init/rgsp-roms-handoff.rc system/bin/rgsp-roms-handoff.sh \
     system/etc/init/h700-usb-configfs.rc vendor/etc/fstab.sun50iw9p1 \
     fstab.sun50iw9p1 \
