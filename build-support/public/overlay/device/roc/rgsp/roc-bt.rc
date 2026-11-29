@@ -1,6 +1,13 @@
 # ROC: bluetooth uart + rfkill ownership (belt-and-braces alongside
 # init.wireless.bluetooth.rc, which uses 0660/net_bt_admin).
 on boot
+    # ROC: run permissive, matching the author's own bring-up state. This ROM's
+    # sepolicy predates the wifi/BT HIDL integration: under enforcing the
+    # supplicant's privilege drop is denied, its ISupplicant HIDL registration
+    # is silently skipped, and the wifi toggle fails after ~3s. The
+    # hal_wifi_default caps rule (sepolicy/hal_wifi_default_caps.te) narrows
+    # the gap; remaining denials still require permissive.
+    write /sys/fs/selinux/enforce 0
     chmod 0666 /dev/ttyS1
     chown bluetooth bluetooth /dev/ttyS1
     chmod 0666 /sys/class/rfkill/rfkill0/state

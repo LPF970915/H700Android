@@ -17686,8 +17686,8 @@
     },
     {
       "path": "device/roc/rgsp/roc-bt.rc",
-      "bytes": 313,
-      "sha256": "932d28ac8b22cf626909c0a4285671746b5ce943dc2eebe1cc8e0b76618b173c",
+      "bytes": 786,
+      "sha256": "a5eaa762fa8ac19cf5255ef8a59c14ebfca19c0006dc1533561bbcabcbd2d517",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -17812,6 +17812,16 @@
       "input": {
         "kind": "repository",
         "path": "build-support/public/overlay/device/roc/rgsp/sepolicy/hal_wifi_default_caps.te"
+      }
+    },
+    {
+      "path": "external/wpa_supplicant_8/wpa_supplicant/Android.mk",
+      "bytes": 38904,
+      "sha256": "b154ee47bcb036d956128bc82a55e540d3e2ff7b37de91d5e0fa85b35823f6a1",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/external/wpa_supplicant_8/wpa_supplicant/Android.mk"
       }
     }
   ],
