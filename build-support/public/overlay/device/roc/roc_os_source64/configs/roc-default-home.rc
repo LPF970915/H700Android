@@ -1,7 +1,9 @@
 # ROC: one-shot default HOME provisioning (AT4K). The completion marker at
 # /data/local/roc-default-home/complete-v1 preserves any later user choice
 # made through the system chooser or set_rgsp_home.sh.
-on property:sys.boot_completed=1 && property:ro.roc.source64.round=2
+# Single condition: this init (Q) does not fire `&&`-combined property
+# triggers for this rc; the script self-guards device/user/boot state.
+on property:sys.boot_completed=1
     start roc-default-home
 
 service roc-default-home /system/bin/sh /system/bin/roc-default-home.sh

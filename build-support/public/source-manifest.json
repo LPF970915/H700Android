@@ -17746,8 +17746,8 @@
     },
     {
       "path": "device/roc/roc_os_source64/configs/roc-default-home.rc",
-      "bytes": 482,
-      "sha256": "2104de878b18283923113a0bf14b2a6d2007a2f7d5271c2fad802d34cdcfa1c8",
+      "bytes": 588,
+      "sha256": "6ef62bd28c06aca5efb0bc68d928b6bdf559366bb12b578c3de2c3bb912441ac",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -17772,6 +17772,16 @@
       "input": {
         "kind": "repository",
         "path": "build-support/public/overlay/device/roc/roc_os_source64/configs/bluetooth/rtkbt.conf"
+      }
+    },
+    {
+      "path": "build/make/target/product/handheld_product.mk",
+      "bytes": 1635,
+      "sha256": "4ebc3d2c73cb2dc2a77831b0c16a045d4b89aa91498e4c0efddacf10c5bbf7ef",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/build/make/target/product/handheld_product.mk"
       }
     }
   ],
