@@ -243,3 +243,59 @@ Kwrt_5G（信道 40 / 5200 MHz，WPA2/WPA3 混合）：设置 App 保存为 `WPA
 - `h5probe`（树内 `vendor/roc-tools/h5probe`，`m h5probe`）：H5 链路裸串口探针——RTS 断言/硬件流控/内部环回/TCSETS2 自定义波特率四模式，任何 RTL H5 芯片 UART 排障通用
 
 （脚本本体在构建工作区，随本文档归档于 fork 仓库 docs 目录附件。）
+
+## 十、升级包与 UMS 恢复实录（2026-11-29/30，RG35XX Plus）
+
+### 升级包格式 v1（已入库 tools/ 与 pack 流程）
+
+`TF2:/roc-update.zip` = `META/MANIFEST`（哈希清单）+ sparse `system.img`/`vendor.img`。
+安装脚本（`recovery/install-update.sh`，busybox unzip + 自研 `simgstream`）：
+流式 sha256 校验全部通过才写分区（vendor 先、system 后），只写 p5/p6，
+boot 与 userdata 不动。端到端在 qemu（真实 ramdisk busybox）验证后真机两度实测。
+
+`simgstream`：流式 sparse→raw 转换器（537KB 静态），按树内
+`system/core/libsparse/sparse_format.h` 权威定义实现（全字段小端；
+chunk type 取 chunk 头 4 字节的低 16 位；注意 file_hdr_sz/chunk_hdr_sz
+可超 28/12，余量字节要跳过）。产物与官方 simg2img 展开结果逐位一致。
+
+### 事故与流程加固（patch3 首发版内容错误）
+
+首发 patch3 的 system.img 生成于 06:29，早于当天全部修复提交；打包时
+仅核对了回执 passed=true 未查镜像内容，导致 system 分区与 patch2 相同。
+三项连带发现：launcher3 移除同样未生效（OUT 残留被增量构建打回镜像）。
+均已更正（GitHub release 换附件 + 说明如实化）。加固两件：
+
+- **内容门禁** `verify_image_content.py`：debugfs 从镜像抽取关键文件做
+  内容断言（SAE 过滤代码、导航 rc/sh、探测源域名、launcher3 缺席、
+  supplicant 无 SAE、BT 栈齐全），已验证能拦住已知问题镜像；
+  pack.py 在拼装前强制调用（ROC_SKIP_CONTENT_GATE 可显式跳过）。
+- **教训**：构建回执只证明"构建成功"；ninja 的镜像聚合规则不跟踪
+  jar/mk 的 mtime，重跑可能 no work to do。凡声明"包含某修复"的镜像，
+  必须内容级验证，不能只看时间戳或回执。
+
+### 构建环境两类偶发故障及应对
+
+- 62% JVM SIGBUS、69% metalava OOM Killed（system-api-stubs-docs 是
+  全构建内存峰值）：均环境性。断点重试（ninja 缓存保留已完成部分）；
+  metalava 单独以 -j2 低并发重跑（5 分钟过）。
+- Docker cp 对 loop 镜像内路径偶发 "No such file"：改用
+  `docker exec cat > 本地文件` 传输。
+
+### UMS 直写恢复法（系统起不来时的最快路径）
+
+system 写入因 adb 掉线中断在半路 → 设备无法启动。恢复不用读卡器：
+
+1. L1+R1 进 recovery → **USB mass storage (TF1)**：整卡以 UMS 挂到电脑
+2. 电脑 `diskutil list` 识别卡（p5=system/p6=vendor/p7=userdata），
+   `diskutil unmountDisk force` 后直接对裸分区 dd 修正版镜像
+3. recovery 里 Reboot to Android——系统恢复，**userdata（应用/配置）完整保留**
+
+注意：macOS 对裸分区写入需要 sudo（终端手动执行）；恢复全程约 10 分钟，
+比读卡器重刷整卡（20 分钟+丢 userdata）快且无损。本次实战已验证。
+
+### 实机验收状态（2026-11-30）
+
+- B 键返回（导航服务自启）：✅ 用户实测
+- 单 HOME（launcher3 移除）：✅ 用户实测
+- 5G 混合网络直连：⏸ 待验证（framework 修复已内容级确认在镜像内）
+- 升级链路（校验→写入→重启→新系统）：✅ 两轮实测
