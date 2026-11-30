@@ -8,6 +8,7 @@ import json
 import os
 import stat
 import struct
+import subprocess
 import sys
 from common import REPO, copy_sparse, load, regular, require_hash, require_manifest_binding, run, sha, write_json
 sys.path.insert(0, str(REPO / 'tools'))
@@ -177,6 +178,15 @@ def main(args):
     system = expand(product / 'system.img', output / 'system.raw', spec['ranges']['system']['bytes'])
     vendor = expand(product / 'vendor.img', output / 'vendor.raw', spec['ranges']['vendor']['bytes'])
     check_properties(system, output)
+    # Content gate: the receipt only proves a build succeeded, not that the
+    # images contain the fixes this release claims. A stale system.img (built
+    # before a later source fix) would otherwise be packaged silently.
+    # Skip only with ROC_SKIP_CONTENT_GATE=1, for deliberate experimental packs.
+    if os.environ.get('ROC_SKIP_CONTENT_GATE') != '1':
+        gate = subprocess.run([sys.executable, str(Path(__file__).with_name('verify_image_content.py')),
+                               str(output), str(product)])
+        if gate.returncode != 0:
+            raise ValueError('Image content gate failed (see [FAIL] lines above)')
     prefix = boot_prefix(inputs, system, output)
     userdata = clean_userdata(output / 'userdata.raw', spec['layout'], output)
     raw = output / 'ROC_OS_ARM64_community.img'
