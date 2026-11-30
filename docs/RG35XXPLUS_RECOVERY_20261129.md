@@ -17,7 +17,13 @@ TF1 整卡备份到 TF2、从 TF2 恢复、从 TF2 刷整卡镜像、USB 大容�
 
 ## 来源与适配
 
-以 [gtr85566-coder/rocosrg35xxhrecovery](https://github.com/gtr85566-coder/rocosrg35xxhrecovery)
+**特别致谢 [gtr85566-coder](https://github.com/gtr85566-coder)**——本 recovery
+完全建立在其 [rocosrg35xxhrecovery](https://github.com/gtr85566-coder/rocosrg35xxhrecovery)
+项目之上：initramfs recovery 的整体设计（boot.img 内嵌、按键进 recovery、
+LVGL 界面、备份/恢复/UMS 脚本族）与预编译的 recovery-ui/keycheck/reboot2
+二进制均出自该项目，本仓库的移植工作（Plus 适配、按键修正、升级菜单、
+误触修复）只是站在它的肩膀上做了增量。
+
 （RG35XX-**H** 的 initramfs recovery）为参考。该仓库上传时文件名与内容大面积错位
 （`main.c` 里是 shell、`lib.sh` 里是设备树），但其 `recovery-ramdisk.gz` 是完整成品：
 191 个文件，含静态编译的 recovery-ui（LVGL 8.3）/ keycheck / reboot2 与全部脚本。
