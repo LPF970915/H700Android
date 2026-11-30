@@ -2,7 +2,7 @@
   "schema": 1,
   "base_source_md5": "c5dd785ecd45ca9a2b9c53b1092ee6ec",
   "source_target": "roc_os_release_candidate-user",
-  "scope": "ROC OS 0.0.4 Android userspace overlay with the H700 gamepad mapping, offline Chinese IME, digital L2/R2 axes, gamepad checker and Navigation18. Official five-panel boot selection is applied in the separate card packaging stage.",
+  "scope": "ROC OS 0.0.4 Android userspace overlay with the H700 gamepad mapping, offline Chinese IME, digital L2/R2 axes, gamepad checker and Navigation18. Main additionally includes H700 WPA2 transition handling and first-boot desktop, navigation and network defaults. Official five-panel boot selection is applied in the separate card packaging stage.",
   "files": [
     {
       "path": "build/make/core/build_id.mk",
@@ -1966,8 +1966,8 @@
     },
     {
       "path": "device/roc/roc_os_release_candidate/Provisioning/src/com/roc/os/provisioning/ProvisionReceiver.java",
-      "bytes": 10897,
-      "sha256": "15235dd5d28cbdab89983b02de90cd9aa5b48b5f88c9732fb275d97782267749",
+      "bytes": 11971,
+      "sha256": "b9bd5c0171d458ac9c83046555c668422375e881f64438b591083099cd50d0b9",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -17673,6 +17673,36 @@
         "kind": "repository",
         "path": "android/h700-android10/snapshots/v5i-native35-20261028/system/vold/model/PublicVolume.cpp"
       }
+    },
+    {
+      "path": "external/wpa_supplicant_8/wpa_supplicant/Android.mk",
+      "bytes": 38819,
+      "sha256": "5b384b115f5be997dfde37e2fb62c1d7f7f301b092ecd97555f217a74f6ca648",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/external/wpa_supplicant_8/wpa_supplicant/Android.mk"
+      }
+    },
+    {
+      "path": "frameworks/opt/net/wifi/service/java/com/android/server/wifi/util/InformationElementUtil.java",
+      "bytes": 44167,
+      "sha256": "422485002e5152781e377e2d3a41b59b43baf92e830cf270f2d0845b6715656d",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/frameworks/opt/net/wifi/service/java/com/android/server/wifi/util/InformationElementUtil.java"
+      }
+    },
+    {
+      "path": "packages/apps/PermissionController/src/com/android/packageinstaller/role/model/HomeRoleBehavior.java",
+      "bytes": 8232,
+      "sha256": "98be0839c3ac7565c11b1d7c62656a746c4034380f00bb49c98b7092434a3105",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/packages/apps/PermissionController/src/com/android/packageinstaller/role/model/HomeRoleBehavior.java"
+      }
     }
   ],
   "base_checks": {
@@ -17693,10 +17723,10 @@
     "unmodified upstream source bodies"
   ],
   "statistics": {
-    "files": 1766,
-    "new_payload_bytes": 3347366,
+    "files": 1769,
+    "new_payload_bytes": 3438584,
     "input_kinds": {
-      "repository": 633,
+      "repository": 636,
       "image": 8,
       "source": 1125
     }

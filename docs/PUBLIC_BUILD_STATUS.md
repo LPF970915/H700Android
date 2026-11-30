@@ -1,23 +1,30 @@
 # 公共构建与当前镜像验证状态
 
-更新于 2026-11-22。当前正式版 0.0.4 由实机验证的五面板 Test20 封装。
+更新于 2026-11-30。当前正式版 0.0.4 由实机验证的五面板 Test20 封装，主分支另有以下源码更新。
 
 ## 公共 Android 覆盖层
 
 | 项目 | 当前值 |
 | --- | --- |
 | 源码清单 | `build-support/public/source-manifest.json` |
-| SHA256 | `f29b3f0524eb5f8b89822c02dec74f45a6c1e302ff9276c6b4d6c75dfb0f0ee9` |
-| 目标文件 | 1,766 |
-| 仓库输入 | 633 |
+| SHA256 | `0eda9188965fab3b9d7f762e123f2d887a8a4b406090bbc22c9bf01a225e9e98` |
+| 目标文件 | 1,769 |
+| 仓库输入 | 636 |
 | 参考镜像输入 | 8 |
 | 基础源码输入 | 1,125 |
-| 当前内容 | 0.0.4 版本、拼音输入、手柄检测、时间默认源、Navigation18、ViewRoot 导航恢复／连发保护及现有用户空间适配 |
+| 当前内容 | 0.0.4 用户空间、WPA2 混合网络兼容、首启桌面与控制器导航、联网探测默认值 |
 | 固定外部输入 | H616 Android 10 基础源码包与指定 0.0.1 H700 镜像 |
 
 [2026-11-15 验证记录](../build-support/public/validation-20261115.json)保留当时的输入、公共工具和导航源码检查结果。其“未构建生产 framework／ART”等历史字段没有回写；后续生产构建、镜像与实测由各自新记录补充。
 
 0.0.3 的源码版本、清单与工具核对见 [validation-20261117-003.json](../build-support/public/validation-20261117-003.json)。
+
+## 社区 patch3 移植
+
+- H700 的 RTL8821CS 用户构建在客户端 supplicant 中关闭 SAE，仅对同时公布 PSK 和 SAE 的网络选择 WPA2。纯 WPA3 仍按 WPA3 显示，旧的 WPA3 保存项可能需要忘记后重新加入。感谢 leisurehuang 提供混合网络的实测与修复线索。[社区 patch3](https://github.com/leisurehuang/H700Android/releases/tag/v0.0.4-patch3)
+- 首启优先选用系统内置的 AT4K，已经选定的桌面继续生效。导航服务与桌面的首次设置先于键盘校验，分别记录完成，避免后续重试覆盖已完成的设置。联网验证也在首启流程前段初始化，Vivo 探测作为备用端点，已有探测配置继续生效。
+- 官方 0.0.4 的 supplicant 实际使用 `hal_wifi_supplicant_default`，该域已通过 `hal_wifi_supplicant` 获得降权能力。开关回弹仍需在官方 Enforcing 系统下捕获实际错误。蓝牙全栈仍需验证 UART、rfkill 和服务权限。Recovery 与保留数据升级暂缓，当前社区安装脚本使用包内哈希且可能从升级入口回退到整卡恢复。感谢 [gtr85566-coder 的 Recovery 项目](https://github.com/gtr85566-coder/rocosrg35xxhrecovery)。
+- 本次覆盖层经过公开清单与工具测试、RSN 测试、supplicant 构建条件测试及首启桌面选择测试。完整 Android 编译和实机验收待完成。已发布的 0.0.4 镜像校验与源码身份见[发行记录](../build-support/releases/0.0.4.json)。
 
 公共入口使用构建者自己的签名，重编 Android 用户空间并创建空 userdata；不导入作者镜像的诊断数据。步骤见 [PUBLIC_BUILD.md](PUBLIC_BUILD.md)。
 
