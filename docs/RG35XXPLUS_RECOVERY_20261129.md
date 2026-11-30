@@ -86,3 +86,24 @@ recovery-ui 无源码（作者仓库文件错位，源码未随附），改菜�
 **教训**：改第三方无源码工具的菜单，先 strings 摸清脚本调用方式与字符串
 布局，能原地补丁就不重编——但产物必须留底（本目录 `recovery-ui-patched`），
 且回退路径是重刷未补丁的 boot.img。
+
+## ⚠️ 事故记录（2026-11-30）：recovery 注入导致启动时序故障
+
+**现象**：设备在多次异常断电/热重启后，无法启动 Android，卡 ROC logo；
+recovery 内报 "TF1 not found"；TF 卡拔插至读卡器数据完好（分区表、内容
+全部正确）。
+
+**切割验证**：刷回官方原版 boot 分区备份后设备立即正常启动——证明
+本仓库注入的 ramdisk recovery 入口（init 第 18 行起的 keycheck 阻塞块）
+在此启动时序下会阻塞 TF 控制器初始化。此前"正常开机零影响"的验证
+未覆盖多次异常断电后的启动路径。
+
+**影响范围**：含 recovery 注入的 boot.img（v0.0.4-patch3 卡刷包）。
+升级包路线（只写 system/vendor，不碰 boot）不受影响。
+
+**recovery 集成暂停，待重新设计**：
+1. keycheck 移出主启动路径（TF 挂载之后非阻塞检测），或
+2. U-Boot 层判定按键后修改 cmdline（init 零注入），或
+3. 独立 recovery 分区方案（需 GPT 改动）
+
+原版 boot 备份（boot-stock.img）继续保留，供已刷用户恢复。
