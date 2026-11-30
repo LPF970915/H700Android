@@ -59,3 +59,24 @@ keycheck（认 TL/TR）实机无法进入。修正版只认 WEST+Z 后一次通�
   `backup.sh`，重编前需先确认其与 ramdisk 内二进制的对应关系。
 - 后续计划：在 recovery 中增加「安装升级 zip」菜单（仅写 system/vendor），
   使版本升级不再需要整卡刷写；工具沉淀于 `tools/rg35xxplus-recovery/`。
+
+## 菜单增项：二进制原地补丁法（2026-11-30）
+
+recovery-ui 无源码（作者仓库文件错位，源码未随附），改菜单用 ELF 字符串
+原地补丁，不重编：
+
+- UI 按**固定路径**调用脚本（strings 可见 `/recovery/{backup,flash,restore,ums}.sh`），
+  菜单标签同为二进制内字符串。
+- 取 "Restore from TF2"（整卡恢复，语义最近）改造为升级入口：
+  - 路径串 `/recovery/restore.sh`(20B) → `/recovery/update.sh`(17B) + \0 填充
+  - 标签串 `Restore from TF2`(16B) → `Install update`(14B) + \0 填充
+  - 新串均不长于原串，原地覆盖零风险；替换后断言新串在、旧串无
+- `recovery/update.sh`：TF2 有 `roc-update.zip` 则走升级（MANIFEST 校验
+  → simgstream 流式写 p6/p5），否则回落原整卡恢复逻辑；`lib.sh` 增
+  `syspart N`（TF1 第 N 分区）辅助。
+- 真机冒烟：补丁二进制运行正常（fb 报错属 Android 占用预期）；
+  boot.img 刷入回读逐字节一致（sha256 `40c11f8e…`）。
+
+**教训**：改第三方无源码工具的菜单，先 strings 摸清脚本调用方式与字符串
+布局，能原地补丁就不重编——但产物必须留底（本目录 `recovery-ui-patched`），
+且回退路径是重刷未补丁的 boot.img。
