@@ -56,10 +56,13 @@ PRODUCT_COPY_FILES += \
     device/roc/rgsp/rgsp-wallpapers.sh:$(TARGET_COPY_OUT_SYSTEM)/bin/rgsp-wallpapers.sh \
     device/roc/rgsp/rgsp-wallpapers.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/rgsp-wallpapers.rc
 
-# Fetch the pinned AOSP source with tools/prepare_h700_leanback_ime.sh first.
+# The public manifest supplies the Leanback sources and offline input changes.
 # Keep LatinIME available for recovery and future touch-capable devices.
 PRODUCT_PACKAGES += LeanbackIME
 PRODUCT_PACKAGE_OVERLAYS += device/roc/rgsp/overlay
+ifneq ($(TARGET_PRODUCT),roc_os_release_candidate)
+PRODUCT_COPY_FILES += device/roc/rgsp/configs/leanback.sha256:$(TARGET_COPY_OUT_SYSTEM)/etc/rgsp/leanback.sha256
+endif
 
 # Staged from local, hash-verified Fix67 inputs by prepare_rgsp_build_inputs.py.
 # These generated files and the proprietary kernel module are not in Git.
@@ -73,7 +76,6 @@ PRODUCT_COPY_FILES += \
     device/roc/rgsp/rgsp-navigation-defaults.sh:$(TARGET_COPY_OUT_SYSTEM)/bin/rgsp-navigation-defaults.sh \
     device/roc/rgsp/rgsp-navigation-defaults.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/rgsp-navigation-defaults.rc \
     device/roc/rgsp/rgsp-single-console.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/rgsp-single-console.rc \
-    device/roc/rgsp/configs/leanback.sha256:$(TARGET_COPY_OUT_SYSTEM)/etc/rgsp/leanback.sha256 \
     device/roc/rgsp/configs/display-config.json:$(TARGET_COPY_OUT_VENDOR)/etc/dispconfigs/config.json \
     device/roc/rgsp/configs/h700-rgsp-lcd.json:$(TARGET_COPY_OUT_VENDOR)/etc/dispconfigs/h700-rgsp-lcd.json
 

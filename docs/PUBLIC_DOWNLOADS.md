@@ -1,6 +1,12 @@
 # 镜像下载与文件校验
 
-当前正式版为 **0.0.4**。维护者将镜像同步至长期网盘，提取码 **H700**。网盘保留历史版和测试版，请按完整文件名下载。[H700 镜像网盘](https://pan.baidu.com/s/12mIL9R38oy65ldhGujHWuw?pwd=H700) · [首次开机按键表](H700_BOOT_GUIDE_0.0.4_zh-CN.md)
+当前正式版为 **0.0.4**。网盘也有历史版和测试版，请核对完整文件名和压缩包 SHA-256。
+
+- [百度网盘](https://pan.baidu.com/s/12mIL9R38oy65ldhGujHWuw?pwd=H700)，提取码 `H700`。
+- [Google Drive · 0.0.4](https://drive.google.com/drive/folders/1PxBGe1aMSHR3tAqZTHB19Ir66WlqDlVj?usp=drive_link)，由维护者在 [#2](https://github.com/LPF970915/H700Android/issues/2#issuecomment-7077766106) 提供。下面的校验值来自正式发行记录。下载后请自行比对，文件名、大小相同仍需验哈希。
+- [首次开机按键表](H700_BOOT_GUIDE_0.0.4_zh-CN.md)。**RG28XX 存在菜单花屏和系统画面折行反馈**，请先看 [#9](https://github.com/LPF970915/H700Android/issues/9)。社区 patch 版和本地测试版有各自的构建条件，不能套用本页校验值。
+
+**容量按字节判断。** 解压后至少需要 32,434,554,368 字节，标称 32 GB 的卡可能不足。建议使用 64 GB 或更大的备用卡。写整卡镜像会覆盖目标卡上的数据，请先备份，保留能启动的原卡。不要截断镜像。
 
 | 项目 | 值 |
 | --- | --- |
@@ -9,6 +15,16 @@
 | 压缩包 SHA-256 | `4a4e9fd4e980b7d9effd3d23f4d423bedd8a615705de3175d6bb333b4df0e53e` |
 | 解压大小 | 32,434,554,368 字节 |
 | 整卡 SHA-256 | `f71c6ada45033c9b57f1de1f3d0c536847c9df21f585378a89ab6bad42862fe4` |
+
+Windows PowerShell 可在下载目录执行 `Get-FileHash .\ROC_OS_ARM64_ver0.0.4.img.gz -Algorithm SHA256`，Linux 可执行 `sha256sum ROC_OS_ARM64_ver0.0.4.img.gz`。压缩包只与表中「压缩包 SHA-256」比较。不一致时请停止写卡。
+
+也可在可信仓库根目录用 Python 3.11 或更高版本运行[只读校验工具](../tools/release/check_download.py)，将示例路径替换为下载文件的实际路径。
+
+```powershell
+python tools/release/check_download.py "D:\Downloads\ROC_OS_ARM64_ver0.0.4.img.gz" --full
+```
+
+`--full` 会按顺序检查压缩文件和完整解压内容，不会写出整卡文件。省略该选项只验下载文件。可追加 `--capacity-bytes` 和目标卡实际总字节数，对照镜像长度。工具不访问卡，不接受盘符作为容量参数。保留原文件名，核对输出中的 `official` 标识，`unpublished test` 表示本地实验。`unpublished release candidate` 表示本地候选版。**[0.0.5 RC1](ROC_OS_0.0.5-rc1_20261228.md) 尚未发布**，请勿将正式版的链接或哈希用于 RC1。
 
 [0.0.4 发行说明](ROC_OS_0.0.4_20261122.md) · [历史 0.0.3 的校验信息](../build-support/releases/0.0.3.json)
 

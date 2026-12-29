@@ -5,6 +5,7 @@
 /out/
 /.wsl/
 /LOCAL_PRESERVE_H700_BASELINE_*/
+/.h700-recovery/
 /.dsh-diag/
 node_modules/
 

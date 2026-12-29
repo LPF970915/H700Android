@@ -1,0 +1,344 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-28",
+  "base_release": "0.0.4",
+  "version": "0.0.5-rc1",
+  "release_kind": "release candidate",
+  "full_android_rebuild": false,
+  "physical_device_tested": false,
+  "release_approved": false,
+  "scope": "offline release candidate verification",
+  "images": [
+    {
+      "artifact": "ROC_OS_ARM64_ver0.0.5-rc1.img.gz",
+      "bytes": 830111243,
+      "sha256": "a47ebb837cc8da5aa0c04367110db9b90629682f1a0e830103a6e77da3b3b9bb",
+      "raw_bytes": 32434554368,
+      "raw_sha256": "f8ad51125fb3798d647d67472f16cfcc0c59e3a9a06dc9bc72f34925ac388fe5",
+      "parent_sha256": "92de718e1b7d22fea887c1392f1733b21ed76d9ac40d12d5a59d999f9b060b38",
+      "ranges": {
+        "prefix": "201a7e4a2ce0193cad88c9a572b67d0b08a21f74f5e3a9dc16366fb21cf5d88c",
+        "system": "2839ea4c17fd1da25005837bac78058dc0cba84bcb7633361123b9249eee4524",
+        "vendor": "73ad3343661d1a6e4b6fb27b7eb6b67696149e4f88a914c54c84f6b818febdb0",
+        "userdata": "00510e62096c9173211479f6d4d3c6bde3de9b1cb6f35812d3893ab74f88a54c",
+        "backup_gpt": "ba9ba2c16fbb57653f2d5b221bb2f0c2ee698550f1d9dc33df30b5565d23c5dc"
+      }
+    }
+  ],
+  "delta": {
+    "properties": {
+      "ro.build.display.id": "ROC_OS_ARM64_ver0.0.5-rc1",
+      "ro.roc.os.version": "0.0.5-rc1"
+    },
+    "restored_system_sha256": "cadfca203619fbc9dc0151a44aa17a1de9621da9a608874050e4c64e90a30528",
+    "changed_bytes": 106,
+    "spans": [
+      {
+        "img_offset": 375706447,
+        "length": 64
+      },
+      {
+        "img_offset": 375711207,
+        "length": 46
+      }
+    ],
+    "unchanged_inode": true,
+    "ext4_checked": true
+  },
+  "independent_extraction": {
+    "passed": true,
+    "matching_source_count": 38,
+    "unchanged_ranges": [
+      "prefix",
+      "vendor",
+      "userdata",
+      "backup_gpt"
+    ],
+    "signature_checks": 2,
+    "dex_checks": 3,
+    "manifest_sha256": "ed45e5007d28ee7e7902617a473b6eb2e5ee32e94fc9c7dc310c12d1ec29b0af",
+    "setup_sha256": "b025afa4ce6d22582f50ca03fa0ea7a340fec7ee53caba171c5be7698043d668",
+    "first_home_sha256": "bc51982e4be10a40e070215102a7bd01512c1d6438b484dc24105c5a8ff54a8f",
+    "launcher_sha256": "a8ebfceb70ae4c54946df415b8f6fdbbf8755700184aad318eb11846f23ef7cb",
+    "xml": {
+      "/system/etc/preferred-apps/at4k-home.xml": "267d77fa1c53f5aa74489a40d7a2d8caf7f330e97de93596306a7c100c775c1e",
+      "/system/etc/permissions/privapp-permissions-roc-setup.xml": "478fc7a33f1d10f872d1ae2a42e8f089831c7db7c47a4464f37b4bf02af19db6"
+    },
+    "system_entries": 3666,
+    "vendor_entries": 526,
+    "preauthorized_adb_keys": false
+  },
+  "defaults": {
+    "rejected": 4,
+    "preferred_home": "com.overdevs.at4k/.MainActivity",
+    "unlocked_usb": "mtp",
+    "physical_verified": false
+  },
+  "first_boot": {
+    "original_stale_preference_reproduced": true,
+    "cases_per_source": 14,
+    "assignment_before_finish": true,
+    "physical_verified": false
+  },
+  "boot": {
+    "rotations": {
+      "cases": [
+        "reject-rg28xx-480x640-0",
+        "reject-rg35xxh-640x480-90",
+        "reject-rg28xx-640x480-90",
+        "reject-rg35xxh-480x640-0",
+        "reject-rg28xx-720x720-90",
+        "reject-rg28xx-480x640-180",
+        "two-angles",
+        "cross-panel-mask",
+        "blind-no-confirm",
+        "portrait-menu",
+        "portrait-derived",
+        "loading-0",
+        "loading-90",
+        "start-90",
+        "blind-N-0",
+        "blind-N-1",
+        "blind-N-2",
+        "blind-P-0",
+        "blind-P-1",
+        "blind-P-2"
+      ],
+      "rotated_pixels": 307200,
+      "menu_rgb_sha256": "bccec3ac7723cf0cd2c3a505866ffc40d4030e32a1fe85f75455a9c1719da274"
+    },
+    "preview_rollback": true,
+    "preview_routes": 2,
+    "panels": {
+      "dispatch": 80,
+      "fallback": 8,
+      "corrupted_event": 2,
+      "rg28_uboot": 8,
+      "rg28_kernel": 12,
+      "rg28_profile": 5,
+      "rg28_events": 253,
+      "rg28_event_sha256": "16737826b3f220410c78a6466cb91a295a65cde7823e953a20dfef32b4b9828e",
+      "trace_sha256": "be67cd4f51b6216f22645ab636b38c1f97a02e01a0d1aaca011dd0c538c368d3",
+      "hardware_verified": false
+    },
+    "sticks": {
+      "cases": 45,
+      "module_sha256": "bb5229fda37b9e8eeee562b4042d7564e294a86cc22ba5108a3ac5ad82da4f23",
+      "legacy_service_retired": true,
+      "hardware_module_not_loaded": true
+    },
+    "general_prefix": "201a7e4a2ce0193cad88c9a572b67d0b08a21f74f5e3a9dc16366fb21cf5d88c",
+    "portrait_prefix": "b0cca4a2eaeb4cc48dfe3899031018482d640294db7c0c2c1c62175b7526dacd",
+    "storage": {
+      "grow_script_sha256": "f12208672bfe87ba141bcc4f4666e97719a4ad730f167840dcb17fdfd9a329d1",
+      "ext4": {
+        "original_status": 4,
+        "boundaries": 4,
+        "boots": 8,
+        "real_resizes": 2,
+        "physical_device": false
+      },
+      "gpt": {
+        "cases": [
+          {
+            "bytes": 63864569856,
+            "p7_sectors": 103329789,
+            "remaining_group_blocks": 5631
+          },
+          {
+            "bytes": 64000000000,
+            "p7_sectors": 103594301,
+            "remaining_group_blocks": 5927
+          },
+          {
+            "bytes": 128000000000,
+            "p7_sectors": 228594301,
+            "remaining_group_blocks": 591
+          },
+          {
+            "bytes": 256000000000,
+            "p7_sectors": 478594301,
+            "remaining_group_blocks": 22687
+          },
+          {
+            "bytes": 512000000000,
+            "p7_sectors": 978594301,
+            "remaining_group_blocks": 1343
+          },
+          {
+            "bytes": 1000000000000,
+            "p7_sectors": 1931719301,
+            "remaining_group_blocks": 30288
+          },
+          {
+            "bytes": 2199023255552,
+            "p7_sectors": 4273561597,
+            "remaining_group_blocks": 11263
+          },
+          {
+            "bytes": 127997580800,
+            "p7_sectors": 228589576,
+            "remaining_group_blocks": 1
+          },
+          {
+            "bytes": 127999882752,
+            "p7_sectors": 228594072,
+            "remaining_group_blocks": 563
+          },
+          {
+            "bytes": 127999886848,
+            "p7_sectors": 228594080,
+            "remaining_group_blocks": 564
+          }
+        ],
+        "recovered": 2,
+        "rejected": 4,
+        "physical_device": false,
+        "timing": {
+          "calls": 52,
+          "wall_limit_s": 50,
+          "cpu_limit_s": 5,
+          "above_5s": 0,
+          "max_wall_s": 0.27,
+          "max_cpu_s": 0.03
+        }
+      },
+      "seed": {
+        "cases": [
+          {
+            "bytes": 127999882752,
+            "target_blocks": 28574259,
+            "blocks": 28573696,
+            "boots": 2,
+            "fsck_readonly": true,
+            "resizes": 1
+          },
+          {
+            "bytes": 127999886848,
+            "target_blocks": 28574260,
+            "blocks": 28574260,
+            "boots": 2,
+            "fsck_readonly": true,
+            "resizes": 1
+          },
+          {
+            "bytes": 128000000000,
+            "target_blocks": 28574287,
+            "blocks": 28574287,
+            "boots": 2,
+            "fsck_readonly": true,
+            "resizes": 1
+          }
+        ],
+        "physical_device": false,
+        "kernel_partition_refresh": "simulated"
+      }
+    }
+  },
+  "source_sha256": {
+    "android/h700-android10/device/roc/rgsp/configs/at4k-home.xml": "267d77fa1c53f5aa74489a40d7a2d8caf7f330e97de93596306a7c100c775c1e",
+    "android/h700-android10/device/roc/roc_os_release_candidate/Provisioning/AndroidManifest.xml": "412bb81aa8b88c897c0490dd743f26379dac2638bbd0edb72fd1450be9a01a96",
+    "android/h700-android10/device/roc/roc_os_release_candidate/Provisioning/src/com/roc/os/provisioning/ProvisionPolicy.java": "b765ee3b61438adf29454ff3eb19736795b6ed448baa80ec29801ad75388a530",
+    "android/h700-android10/device/roc/roc_os_release_candidate/Provisioning/src/com/roc/os/provisioning/ProvisionReceiver.java": "63bf516d67d423040fa52d869ad366b2e681a44c47fbbb09dd81652b2d5d70dc",
+    "android/h700-android10/device/roc/roc_os_release_candidate/configs/privapp-permissions-roc-setup.xml": "478fc7a33f1d10f872d1ae2a42e8f089831c7db7c47a4464f37b4bf02af19db6",
+    "android/h700-android10/device/roc/roc_os_release_candidate/release_properties.mk": "5ca91a3fc53bd219b0276f420a10f925c7d8cde2d05865fc76a2a2626877f02d",
+    "build-support/public/overlay/packages/apps/Provision/AndroidManifest.xml": "e7e4277c2aae418be66e26139d0a67161e4aed140290b5137509c297381a4134",
+    "build-support/public/overlay/packages/apps/Provision/src/com/android/provision/DefaultActivity.java": "f2eaab5a93142667c302f237d6188dc5a39a752ee9b7ea8fa7f621f83b456c58",
+    "build-support/public/source-manifest.json": "ed45e5007d28ee7e7902617a473b6eb2e5ee32e94fc9c7dc310c12d1ec29b0af",
+    "build-support/validation/feedback-combo2-20261228.json": "996a5787e0f63e5392a38db5ba66711add34cb6b6a59acb847323ed0ddf55a16",
+    "docs/baselines/roc-os-004-20261122/verify-result.json": "6b1888696d3827273533fd452583c7b1ee4e3b087152da4651aa9019abd85a17",
+    "tools/build_h700_low_pressure.ps1": "3daab774f702f114d0ec1eb5f80c402b831c64dfe25f91a62de8faf397c1c0c9",
+    "tools/build_h700_low_pressure.sh": "962ca362a8021624702942c2566249b5e22cd2e824a3be8d6f9dd96dc39acc25",
+    "tools/guard_h700_build.py": "042a40a4d1eaf6a72b6297e6a09d32c3f66bf68e5f0364d46aba8a956d0e7689",
+    "tools/guard_h700_host.ps1": "1c981c901d9ce163d69f619d9a726c84627732d31d6bedafd70c55c237965e83",
+    "tools/release/build_feedback.py": "935eaf7b48aa94e18338c16837b054d270fe607780665d3dc0a7e24327d9ccfb",
+    "tools/release/check_feedback_radio_kernel.py": "8ac0aae0c82854a7c727bc4b682cf7bbf80771c64b1d7475910cfd1b75c3d469",
+    "tools/release/feedback_android.py": "9a4fbfc5c2f5f72291355a131d6b5cbf6cb4bfabf57a5e00ae54284b798da4d4",
+    "tools/release/feedback_boot_readout.sh": "491614053fba6ac8704f83423dd2e02158b90764440c424ca17119236853c4cf",
+    "tools/release/feedback_combo.py": "d8ce1957827c4ca7ddbd5e19d6f42fa2529819413aecb960114242a307fdeb51",
+    "tools/release/feedback_defaults.py": "05232e707161da3a214e20be195a987413daa54da40fc14c98ff861a59003633",
+    "tools/release/feedback_frame_readout.sh": "6ff7b496d3b316bf3441ddf5629f3a529538ec4f6fc886da30dd40a155a59e9c",
+    "tools/release/feedback_image.py": "dfecb8d644046680c591184c328384a0dd017b9ca5e0c171cee907dee6e55b08",
+    "tools/release/feedback_radio_readout.sh": "53aecc81260e47072a775e68a20bc28aaa1b4fc4f5c95d4086738462948c078e",
+    "tools/release/feedback_rc1.py": "e0f6a926bbafc6a6d3fa39b3f651045cf24994a3d416e91b00bb2e9f387799c0",
+    "tools/release/feedback_review.py": "f116f39814b135fd5d0e5aca6d4583c43c6b7a0e6bfaeb80b1e8b9f31ece86e0",
+    "tools/release/package_002.py": "148addae346a91f952df1e4686562674e61abd064fa6f9919bcd21c1260c206e",
+    "tools/release/package_003.py": "a8415d19354bf4fc90fa6db2befdcb979582d08bc9fd3d5a9fe5b84909ca5ffa",
+    "tools/release/test_feedback_boot_readout.py": "048f0ae5bf0241fe5a0ac8bc447d8a04ed29f99fba542e2b3f7ce8c5803938fd",
+    "tools/release/test_feedback_first_home.py": "49c25d2011b761aa602c23a36de9b6ac4ffe02ea916abcf83b1c29ece0564234",
+    "tools/release/test_feedback_frame_readout.py": "550214bdc0916071dc51f6029aeee312d8eab622c771e14e96447a16abe9aa91",
+    "tools/release/test_feedback_radio_readout.py": "d594a104f360829c56dc93aa8bc3496eb6db740afd22c1e69789e00e8a18f7ee",
+    "tools/release/test_feedback_usb.py": "01aed0ba541c376006b0a234a63309709733ea2ee1114a235a680455f17584ca",
+    "tools/release/verify_002.py": "a737f350f8e8765b21105bc32ee497ef74f35ac6cea98d1c956caed88ab957a6",
+    "tools/source64/storage/grow_userdata.sh": "f12208672bfe87ba141bcc4f4666e97719a4ad730f167840dcb17fdfd9a329d1",
+    "tools/source64/storage/layout.py": "526a95a59d4ab7124d36ba5de2b0972e9597da3e150f1c439bcd2f3e11ea918c",
+    "tools/source64/storage/replay_gpt.py": "e7a78fddcc5889ea3217608be6daa509b3e9bea2c8d682c57fc131705545dffa",
+    "tools/source64/storage/replay_seed.py": "d5f81540c56227e1c37a2893e87e5a3ed3ee28b0be0cece0d31449501837d0af",
+    "tools/source64/storage/test_grow_userdata.py": "bfb92f763a42074f923b2f0d8d0f81947b606531174b3de12432244610eebfe9"
+  },
+  "radio": {
+    "eligible": [
+      "rg35xxplus",
+      "rg35xxh",
+      "rg35xxsp",
+      "rg35xxpro",
+      "rg40xxh",
+      "rg40xxv",
+      "rg34xx",
+      "rg34xxsp",
+      "rgcubexx",
+      "rgsp"
+    ],
+    "excluded": [
+      "rg28xx",
+      "rg35xx_2025"
+    ],
+    "negative_cases": 11,
+    "platform_signed": true,
+    "runtime_verified": false
+  },
+  "limits": {
+    "quota_us": 1000,
+    "period_us": 10000,
+    "affinity": [
+      0,
+      1
+    ],
+    "nice": 19,
+    "ram_mib": 6144,
+    "swap_mib": 512,
+    "real_voltage_available": false,
+    "first_pack": {
+      "host_samples": 1466,
+      "host_peak_pct": 32.5,
+      "job_cpu_seconds": 300.099,
+      "job_peak_mib": 5122,
+      "job_final_swap_mib": 0,
+      "simulations": []
+    },
+    "verify": {
+      "host_samples": 1060,
+      "host_peak_pct": 28,
+      "job_cpu_seconds": 215.029,
+      "job_peak_mib": 5122,
+      "job_final_swap_mib": 0,
+      "simulations": [
+        {
+          "calls": 1,
+          "over_old_timeout": 0,
+          "max_seconds": 0.019
+        },
+        {
+          "calls": 122,
+          "over_old_timeout": 2,
+          "max_seconds": 13.277
+        }
+      ]
+    }
+  },
+  "initial_pack": {
+    "matching_source_count": 38,
+    "changed_host_test": "tools/source64/storage/replay_gpt.py",
+    "host_test_sha256": "2219a3fe0a14dc2ea9f7f7ef6951328d5652cea367e9d9c3a42495eca13bfec4"
+  }
+}

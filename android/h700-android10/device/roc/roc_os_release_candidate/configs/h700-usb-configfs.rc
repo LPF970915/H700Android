@@ -1,8 +1,8 @@
-# RC2 acceptance: initialize ConfigFS once, retain authenticated USB ADB.
+# H700 peripheral only. Create functions before the framework selects a mode.
+# The stock boot trigger restores persist.sys.usb.config after loading /data.
 on post-fs-data
     mkdir /config/usb_gadget/g1 0755 root root
     write /config/usb_gadget/g1/idVendor 0x18d1
-    write /config/usb_gadget/g1/idProduct 0x4ee2
     write /config/usb_gadget/g1/bcdUSB 0x0200
     write /config/usb_gadget/g1/bcdDevice 0x0100
     mkdir /config/usb_gadget/g1/strings/0x409 0755 root root
@@ -25,16 +25,10 @@ on post-fs-data
     chown root mtp /dev/mtp_usb
     chmod 0660 /dev/mtp_usb
     setprop sys.usb.controller 5100000.udc-controller
-    setprop sys.usb.configfs 1
     setprop service.adb.tcp.port -1
     setprop persist.adb.tcp.port -1
-    setprop persist.sys.usb.config mtp,adb
-    setprop sys.usb.config mtp,adb
-    start adbd
 
-# Stock legacy USB defaults run on boot. Reassert H700 ConfigFS without
-# mounting functionfs a second time or exposing network ADB.
+# init.usb.rc selects the legacy backend on boot. Select ConfigFS after it.
+# Let Android retain the user's debugging and USB transfer choices.
 on boot
     setprop sys.usb.configfs 1
-    setprop persist.sys.usb.config mtp,adb
-    setprop sys.usb.config mtp,adb

@@ -1,3 +1,5 @@
 # Preserve exact vendor/native bytes used by source-manifest.json.
 overlay/** -text
 *.json text eol=lf
+# The 0.0.3 validation record was committed with CRLF.
+/validation-20261117-003.json -text

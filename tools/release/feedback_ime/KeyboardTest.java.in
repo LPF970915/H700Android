@@ -1,0 +1,215 @@
+// SPDX-License-Identifier: Apache-2.0
+// The host runner inserts the production methods at the marked sites.
+import com.android.inputmethod.leanback.PinyinDictionary;
+import java.io.FileInputStream;
+import java.util.*;
+import static android.text.InputType.*;
+import static android.view.inputmethod.EditorInfo.IME_FLAG_FORCE_ASCII;
+
+public final class KeyboardTest {
+    static int checks;
+    static String device = "rgsp";
+    static void check(boolean result, String description) {
+        if (!result) throw new AssertionError(description);
+        checks++;
+    }
+
+    static class EditorInfo { int inputType, imeOptions; }
+    static class LeanbackUtils {
+        static int getInputTypeClass(EditorInfo a) { return a.inputType & TYPE_MASK_CLASS; }
+        static int getInputTypeVariation(EditorInfo a) { return a.inputType & TYPE_MASK_VARIATION; }
+    }
+    static class Key {
+        int[] codes;
+        CharSequence label, text = "old", popupCharacters = "old";
+        int popupResId = 7;
+        Key(int code) { codes = new int[]{code}; label = String.valueOf((char)code); }
+    }
+    static class Keyboard {
+        final List<Key> keys = new ArrayList<>();
+        Keyboard() { for (int code : new int[]{/*INPUT_CODES*/}) keys.add(new Key(code)); }
+        List<Key> getKeys() { return keys; }
+    }
+    static class View {
+        Keyboard current;
+        void setKeyboard(Keyboard k) { current = k; }
+        Keyboard getKeyboard() { return current; }
+    }
+    static class LeanbackKeyboardContainer {
+        Keyboard mInitialMainKeyboard = new Keyboard(), mSymKeyboard = new Keyboard();
+        Keyboard mRussianKeyboard;
+        boolean mUseRussian;
+        View mMainKeyboardView = new View();
+        void dismissMiniKeyboard() {}
+        /*CONTAINER*/
+        void init(Locale locale) {
+            /*INIT*/
+        }
+    }
+    static final class LeanbackKeyboardController {
+        interface InputListener { /*ENTRY_TYPES*/ }
+        List<String> labels;
+        boolean areSuggestionsEnabled() { return true; }
+        void updateSuggestions(ArrayList<String> labels) { this.labels = labels; }
+    }
+    static class InputConnection {
+        StringBuilder text = new StringBuilder("原文");
+        void commitText(String s, int cursor) { text.append(s); }
+    }
+    static class Suggestions {
+        List<String> getSuggestions() { return Collections.emptyList(); }
+    }
+    static class Prefs extends HashMap<String, Boolean> {
+        Prefs edit() { return this; }
+        Prefs putBoolean(String k, boolean v) { put(k,v); return this; }
+        boolean getBoolean(String k, boolean v) { return getOrDefault(k,v); }
+        void apply() {}
+    }
+    final Prefs prefs = new Prefs();
+    final int MODE_PRIVATE = 0;
+    Prefs getSharedPreferences(String name, int mode) { return prefs; }
+    final InputConnection editor = new InputConnection();
+    final LeanbackKeyboardController mKeyboardController = new LeanbackKeyboardController();
+    final LeanbackKeyboardContainer mKeyboardContainer = new LeanbackKeyboardContainer();
+    final Suggestions mSuggestionsFactory = new Suggestions();
+    boolean mEnterSpaceBeforeCommitting;
+    /*SERVICE*/
+
+    void start(int inputType, int imeOptions) {
+        EditorInfo attribute = new EditorInfo();
+        attribute.inputType = inputType;
+        attribute.imeOptions = imeOptions;
+        clearPinyin();
+        /*START*/
+        mKeyboardContainer.showAlphabet();
+        updateCandidateStrip();
+    }
+    void tap(String name) {
+        check(mKeyboardController.labels.contains(name), "missing: "+name);
+        check(handlePinyin(editor, 2, name), "switch must not reach generic replacement");
+    }
+    void spell(String word) {
+        for (String s : word.split("")) check(handlePinyin(editor, 0, s), "Pinyin owns letters");
+    }
+    void keyboard() {
+        Keyboard wrong = new Keyboard();
+        wrong.keys.get(43).codes[0] = -2;
+        check(!LeanbackKeyboardContainer.applyRussianLetters(wrong.keys)
+                && wrong.keys.get(11).codes[0] == 'q', "atomic rejection if grid changes");
+        wrong.keys.remove(43);
+        check(!LeanbackKeyboardContainer.applyRussianLetters(wrong.keys), "short grid");
+        device = "other";
+        LeanbackKeyboardContainer nonRoc = new LeanbackKeyboardContainer();
+        nonRoc.init(new Locale("ru"));
+        check(!nonRoc.hasRussianKeyboard(), "other product");
+        device = "rgsp";
+        mKeyboardContainer.init(Locale.ENGLISH);
+        check(!mKeyboardContainer.hasRussianKeyboard(), "English locale");
+        mKeyboardContainer.init(Locale.CHINA);
+        check(!mKeyboardContainer.hasRussianKeyboard(), "Chinese locale");
+        mKeyboardContainer.init(Locale.getDefault());
+        Keyboard latin = mKeyboardContainer.mInitialMainKeyboard;
+        Keyboard russian = mKeyboardContainer.mRussianKeyboard;
+        Set<Integer> letters = new HashSet<>();
+        String layout = "йцукенгшщзхфывапролджэячсмитьбюъё";
+        for (int i = 0; i < latin.keys.size(); i++) {
+            Key a = latin.keys.get(i), b = russian.keys.get(i);
+            check(a != b && a.popupResId == 7, "Latin fallback unmodified");
+            if (i < 11 || i >= 44) {
+                check(a.codes[0] == b.codes[0] && a.label.equals(b.label), "controls");
+                continue;
+            }
+            int code = b.codes[0];
+            check(code == layout.charAt(i - 11) && letters.add(code), "D-pad order");
+            check(b.popupResId == 0 && b.popupCharacters == null && b.text == null, "old popup");
+            String lower = b.label.toString(), upper = lower.toUpperCase();
+            check(lower.charAt(0) == code && upper.charAt(0) == Character.toUpperCase(code)
+                    && !upper.equals(lower) && upper.toLowerCase().equals(lower), "shift");
+        }
+        for (int code = 'а'; code <= 'я'; code++) check(letters.contains(code), "alphabet");
+        check(letters.contains((int)'ё'), "include ё");
+    }
+    void inputs(String path) throws Exception {
+        LeanbackKeyboardContainer k = mKeyboardContainer;
+        Locale original = Locale.getDefault();
+        Locale.setDefault(Locale.CHINA);
+        start(TYPE_CLASS_TEXT, 0);
+        check(mChinese && !mRussian && prefs.isEmpty(), "Chinese default without writing a preference");
+        Locale.setDefault(original);
+        start(TYPE_CLASS_TEXT, 0);
+        check(!mRussian && !mChinese && prefs.isEmpty(), "adapt unsaved default to Russian locale");
+        check(handlePinyin(editor, 2, null) && handlePinyin(editor, 2, ""), "missing suggestion");
+        check(!handlePinyin(editor, 2, "Application"), "real completion still delegated");
+        tap("EN → РУ");
+        check(k.mMainKeyboardView.current == k.mRussianKeyboard, "Russian without lexicon");
+        k.onModeChangeClick();
+        check(k.mMainKeyboardView.current == k.mSymKeyboard, "punctuation");
+        k.onModeChangeClick();
+        check(k.mMainKeyboardView.current == k.mRussianKeyboard, "back to Russian");
+        try (FileInputStream in = new FileInputStream(path)) {
+            mPinyinDictionary = PinyinDictionary.load(in);
+        }
+        updateCandidateStrip();
+        check(mKeyboardController.labels.equals(Arrays.asList("РУ → EN")), "late dictionary");
+        for (int type : new int[]{TYPE_NULL, TYPE_CLASS_NUMBER, TYPE_CLASS_PHONE, TYPE_CLASS_DATETIME,
+                TYPE_CLASS_TEXT|TYPE_TEXT_VARIATION_PASSWORD, TYPE_CLASS_TEXT|TYPE_TEXT_VARIATION_WEB_PASSWORD,
+                TYPE_CLASS_TEXT|TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, TYPE_CLASS_TEXT|TYPE_TEXT_VARIATION_URI,
+                TYPE_CLASS_TEXT|TYPE_TEXT_VARIATION_EMAIL_ADDRESS, TYPE_CLASS_TEXT|TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
+                TYPE_CLASS_TEXT}) {
+            start(type, type == TYPE_CLASS_TEXT ? IME_FLAG_FORCE_ASCII : 0);
+            check(!mPinyinEditor && !mRussian && mKeyboardController.labels.isEmpty(), "restricted editor");
+            check(k.mMainKeyboardView.current == k.mInitialMainKeyboard, "Latin fallback");
+            check(handlePinyin(editor, 2, "EN → РУ") && !mRussian, "stale switch");
+            start(TYPE_CLASS_TEXT|TYPE_TEXT_FLAG_NO_SUGGESTIONS, 0);
+            check(mRussian && k.mMainKeyboardView.current == k.mRussianKeyboard, "restore after protected editor");
+        }
+        for (String ch : "ПриветЁж".split("")) check(!handlePinyin(editor, 0, ch), "direct Russian typing");
+        tap("РУ → EN");
+        check(!mRussian && !handlePinyin(editor, 0, "g"), "direct English typing");
+        check(editor.text.toString().equals("原文"), "language changes preserve text");
+        tap("EN → 中");
+        spell("nihao");
+        tap("你好");
+        spell("zhongguo");
+        check(handlePinyin(editor, 0, " "), "space accepts");
+        spell("shijie");
+        check(!handlePinyin(editor, 5, null), "action delegated");
+        check(editor.text.toString().equals("原文你好中国世界"), "preserve selection and candidates");
+        spell("shi");
+        tap("›");
+        check(mPage == 1, "next page");
+        tap("‹");
+        check(mPage == 0 && handlePinyin(editor, 1, null) && mSpelling.toString().equals("sh"), "backspace");
+        clearPinyin();
+        spell("nizz");
+        tap("你");
+        tap(spellingLabel());
+        check(editor.text.toString().endsWith("你zz"), "literal suffix");
+        spell("nihao");
+        tap("中 → EN");
+        check(editor.text.toString().endsWith("你好"), "flush pending spelling");
+        tap("EN → РУ");
+        check(!mChinese && mRussian && prefs.get("russian"), "explicit opt-in");
+        tap("РУ → EN");
+        start(TYPE_CLASS_TEXT, 0);
+        check(!mChinese && !mRussian && !prefs.get("russian"), "explicit opt-out");
+        Locale.setDefault(Locale.CHINA);
+        start(TYPE_CLASS_TEXT, 0);
+        check(!mChinese, "explicit English selection beats locale");
+        Locale.setDefault(original);
+        prefs.put("chinese", true);
+        start(TYPE_CLASS_TEXT, 0);
+        check(mChinese && mKeyboardController.labels.contains("中 → EN"), "explicit Pinyin beats locale");
+        check(handlePinyin(editor, 2, "EN → РУ") && mChinese && !mRussian, "stale Russian switch");
+        tap("中 → EN");
+        tap("EN → РУ");
+        check(!mChinese && mRussian, "Pinyin to Russian via English");
+    }
+    public static void main(String[] args) throws Exception {
+        Locale.setDefault(new Locale("ru","RU"));
+        KeyboardTest t = new KeyboardTest();
+        t.keyboard();
+        t.inputs(args[0]);
+        System.out.println("Keyboard checks: " + checks);
+    }
+}

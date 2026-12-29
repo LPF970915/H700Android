@@ -12,6 +12,11 @@ for target in "$@"; do
     case "$target" in systemimage|vendorimage|ramdisk|adbd|vold|services|Settings|SettingsIntelligence|SystemUI|MediaProvider|LatinIME|LeanbackIME|Calendar|DocumentsUI|RGSPLauncher|RGSPNavigation|H700Apps|H700Navigation|H700Input|H700KernelInput|H700Lid|H700Rotation|H700RotationFramework|H700ReleaseImage|H700ReleaseImageMT|H700Arm64Feasibility|H700Arm64Isolated|rgsp_vsync_probe|rgsp_egl_import_probe|hwcomposer.cupid|libsurfaceflinger|PermissionController) ;;
         H700DualAbiWindow|H700DualAbiBoot|H700DualAbiImage|H700DualAbiAudit|H700DualAbiBootEntry|H700DualAbiEntryImage|H700DualAbiHandoff|H700DualAbiHandoffImage|H700DualAbiTestNavigation|H700DualAbiTestImage|H700DualAbiTestAudit|H700DualAbiInteraction|H700DualAbiParity|H700DualAbiParityApps|H700DualAbiParityUi|H700DualAbiParityServices|H700DualAbiParityVold|H700DualAbiParityOverlay|H700DualAbiParityLinkage|H700DualAbiParityVoldAudit|H700DualAbiParitySettingsApi|H700DualAbiParityPayload|H700DualAbiParityStage|H700DualAbiParityFinal|H700DualAbiParitySeal|H700DualAbiParityImage) ;;
         H700DualAbiDefaultsStage|H700DualAbiDefaultsImage|H700AyaspaceInspect|H700AyaspaceCompat|H700ReadinessBuild|H700ReadinessStage|H700ReadinessBrandingAudit|H700QsBrightness|H700Source64Prepare|H700Source64Graph|H700Source64Build|H700Source64Audit|H700Source64Card|H700Source64CardAudit|H700ReleasePrep|H700SourceInventory|H700BuildManifest|H700ReleaseKeys|H700UserPrepare|H700UserGraph|H700UserBuild|H700UserSigningProbe|H700FinalizationProbe|H700NavigationFix) ;;
+        H700FeedbackTests|H700FeedbackCandidate|H700FeedbackAndroid|H700FeedbackImeTests|H700FeedbackBtApp|H700FeedbackChargerTests|H700FeedbackProbe|H700FeedbackBtVendor|H700FeedbackBtStack|H700FeedbackVerify|H700FeedbackPortrait|H700FeedbackMedia|H700FeedbackMediaVerify|H700FeedbackWebView|H700FeedbackWebViewVerify|H700FeedbackHdmi|H700FeedbackHdmiVerify|H700FeedbackBt|H700FeedbackBtVerify|H700FeedbackCharger|H700FeedbackChargerVerify|H700FeedbackIme|H700FeedbackImeVerify|H700FeedbackRadio|H700FeedbackCombo|H700FeedbackComboVerify|H700FeedbackDefaults|H700FeedbackCombo2|H700FeedbackCombo2Verify|H700FeedbackRC1|H700FeedbackRC1Verify)
+            if [ "$#" != 1 ]; then
+                echo "$target must run alone" >&2
+                exit 2
+            fi ;;
         *) echo "Unsupported target: $target" >&2; exit 2 ;;
     esac
 done
@@ -22,6 +27,12 @@ test "$(cat "/sys/fs/cgroup$cg/memory.max")" -le 6442450944
 read -r quota period < "/sys/fs/cgroup$cg/cpu.max"
 test "$quota" != max
 test "$quota" -le "$period"
+if [[ "$1" == H700Feedback* ]]; then
+    test "${H700_GUARDED:-}" = 1 && test "$quota" = 1000 && test "$period" = 10000 || {
+        echo 'Missing host guard or 1 ms / 10 ms feedback CPU limit' >&2
+        exit 2
+    }
+fi
 test "$(awk '/Cpus_allowed_list/ {print $2}' /proc/self/status)" = 0-1
 test "$(ps -o ni= -p $$ | tr -d ' ')" = 19
 exec 9>/tmp/h700-android10-low-pressure.lock
@@ -35,6 +46,43 @@ export GOGC=50
 export JAVA_TOOL_OPTIONS='-Xmx2048m'
 export NINJA_ARGS='-j1'
 export MAKEFLAGS='-j1'
+case "$1" in
+    H700FeedbackTests|H700FeedbackCandidate|H700FeedbackAndroid|H700FeedbackImeTests|H700FeedbackBtApp|H700FeedbackChargerTests|H700FeedbackProbe|H700FeedbackBtVendor|H700FeedbackBtStack|H700FeedbackVerify|H700FeedbackPortrait|H700FeedbackMedia|H700FeedbackMediaVerify|H700FeedbackWebView|H700FeedbackWebViewVerify|H700FeedbackHdmi|H700FeedbackHdmiVerify|H700FeedbackBt|H700FeedbackBtVerify|H700FeedbackCharger|H700FeedbackChargerVerify|H700FeedbackIme|H700FeedbackImeVerify|H700FeedbackRadio|H700FeedbackCombo|H700FeedbackComboVerify|H700FeedbackDefaults|H700FeedbackCombo2|H700FeedbackCombo2Verify|H700FeedbackRC1|H700FeedbackRC1Verify)
+        tools=$(dirname "$(realpath "$0")")
+        export PYTHONPATH="$tools:$tools/boot_selector/twelve_model"
+        export PYTHONDONTWRITEBYTECODE=1
+        python=/home/lpf/roc-h700-panel-tables-20261114-v2/venv/bin/python
+        case "$1" in
+            H700FeedbackBtStack)
+                "$python" -B "$tools/release/feedback_bt_build.py" ;;
+            H700FeedbackRadio)
+                "$python" -B "$tools/release/feedback_radio_vendor.py" ;;
+            H700FeedbackRC1|H700FeedbackRC1Verify)
+                "$python" -B "$tools/release/feedback_rc1.py" "$1" ;;
+            H700FeedbackDefaults|H700FeedbackCombo2|H700FeedbackCombo2Verify)
+                "$python" -B "$tools/release/feedback_defaults.py" "$1" ;;
+            H700FeedbackCombo|H700FeedbackComboVerify)
+                "$python" -B "$tools/release/feedback_combo.py" "$1" ;;
+            H700FeedbackBtVendor)
+                "$python" -B "$tools/release/feedback_bt_vendor.py" ;;
+            H700FeedbackChargerTests)
+                "$python" -B "$tools/release/check_feedback_charger.py" ;;
+            H700FeedbackProbe)
+                "$python" -B "$tools/release/build_feedback_probe.py" ;;
+            H700FeedbackBtApp)
+                "$python" -B "$tools/release/check_feedback_bt.py" ;;
+            H700FeedbackImeTests)
+                "$python" -B "$tools/release/check_feedback_ime.py" ;;
+            H700FeedbackMedia|H700FeedbackMediaVerify|H700FeedbackWebView|H700FeedbackWebViewVerify|H700FeedbackHdmi|H700FeedbackHdmiVerify|H700FeedbackBt|H700FeedbackBtVerify|H700FeedbackCharger|H700FeedbackChargerVerify|H700FeedbackIme|H700FeedbackImeVerify)
+                "$python" -B "$tools/release/feedback_experiment.py" "$1" ;;
+            H700FeedbackVerify|H700FeedbackPortrait)
+                "$python" -B "$tools/release/feedback_review.py" "$1" ;;
+            *)
+                "$python" -B "$tools/release/build_feedback.py" "$1" "$root" ;;
+        esac
+        echo "LOW_PRESSURE_COMPLETE=$(date -Is)"
+        exit 0 ;;
+esac
 if [ "$#" = 1 ] && [ "$1" = H700NavigationFix ]; then
     PYTHONPATH="$(dirname "$(realpath "$0")")" python3 "$(dirname "$(realpath "$0")")/release/build_navigation_fix.py"
     echo "LOW_PRESSURE_COMPLETE=$(date -Is)"

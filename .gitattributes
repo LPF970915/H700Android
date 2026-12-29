@@ -25,6 +25,12 @@ Makefile text eol=lf
 *.template text eol=lf
 fstab.* text eol=lf
 *.ps1 text eol=crlf
+# RC1 source receipt fixes this file's exact LF bytes.
+/tools/guard_h700_host.ps1 text eol=lf
+/tools/test_h700_host_guard.ps1 text eol=lf
+/tools/release/feedback_bt/*.inc text eol=lf
+/tools/release/feedback_ime/KeyboardTest.java.in text eol=lf
+/tools/rgsp_grow_runtime.sources text eol=lf
 *.md text eol=lf
 android/h700-android10/device/roc/rgsp/ANBERNIC-keys.kl text eol=lf
 android/h700-android10/device/roc/rgsp/sepolicy/file_contexts text eol=lf
@@ -68,3 +74,25 @@ android/h700-android10/device/roc/roc_os_release_candidate/sepolicy/private/prop
 /tools/input_profiles/stick_recovery_build_v2/run.ps1 -text
 /tools/input_profiles/stick_recovery_package_v2/run.ps1 -text
 /tools/release/package_003.ps1 -text
+
+# These historical Git blobs contain original CRLF or mixed line endings.
+# Keep their recorded bytes even when the general JSON and Python rules change.
+/build-support/public/.gitattributes text eol=lf
+/build-support/releases/0.0.3.json -text
+/tools/boot_selector/test_reference_model.py -text
+/tools/input_profiles/stick_recovery_v3/parent-inputs.json -text
+/tools/input_profiles/stick_recovery_v4/parent-inputs.json -text
+/tools/input_profiles/stick_sampling_v2/parent-manifest.json -text
+
+# Preserve the original bytes of these historical reports on a fresh clone.
+/docs/ROC_OS_H700_STICK_REGRESSION_REPAIR_20261117.md -text
+/docs/baselines/roc-os-003-20261117/Test11_user_confirmation.json -text
+/docs/baselines/roc-os-003-20261117/acceptance.json -text
+/docs/baselines/roc-os-003-20261117/windows_hash.json -text
+/docs/baselines/roc-os-h700-manual-selector-test6-20261115/runtime-supplement-20261116.json -text
+/docs/baselines/roc-os-h700-manual-selector-test6-20261115/uart-runtime-followup-20261116.json -text
+/docs/baselines/roc-os-h700-stick-adc-control-test11-20261117/acceptance.json -text
+/docs/baselines/roc-os-h700-stick-adc-control-test11-20261117/previous_Test10_live_failure.json -text
+/docs/baselines/roc-os-h700-stick-adc-control-test11-20261117/windows_hash.json -text
+/docs/baselines/roc-os-h700-stick-recovery-test10-20261117/source_review.json -text
+/docs/baselines/roc-os-h700-stick-recovery-test10-20261117/windows_hash.json -text

@@ -12,6 +12,7 @@
       "name": "longan.tar.gz",
       "bytes": 1405505469,
       "md5": "11a2855d8b5c3430e3dd9dff6f40867e",
+      "sha256": "c2664afef536b802e3807fb4d5feacda071ea871e8305159cbd542c663b8384b",
       "relative_path": "H700_Android_Example/Orange Pi Zero 2（H616）/H616_Android_Source_Code/longan.tar.gz",
       "required_for_userspace_build": false
     }

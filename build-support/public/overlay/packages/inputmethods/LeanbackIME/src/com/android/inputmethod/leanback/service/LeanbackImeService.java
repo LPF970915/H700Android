@@ -75,6 +75,7 @@ public class LeanbackImeService extends InputMethodService {
     };
 
     private View mInputView;
+    private LeanbackKeyboardContainer mKeyboardContainer;
     private LeanbackKeyboardController mKeyboardController;
     private LeanbackSuggestionsFactory mSuggestionsFactory;
     private boolean mOpeningWithConfirm;
@@ -83,12 +84,16 @@ public class LeanbackImeService extends InputMethodService {
     private static final int PAGE_SIZE = 5;
     private static final String SWITCH_TO_ENGLISH = "中 → EN";
     private static final String SWITCH_TO_CHINESE = "EN → 中";
+    private static final String SWITCH_TO_RUSSIAN = "EN → РУ";
+    private static final String RUSSIAN_TO_ENGLISH = "РУ → EN";
     private static final String PREVIOUS_PAGE = "‹";
     private static final String NEXT_PAGE = "›";
     private final StringBuilder mSpelling = new StringBuilder();
     private PinyinDictionary mPinyinDictionary;
     private boolean mPinyinEditor;
     private boolean mChinese;
+    private boolean mRussianEditor;
+    private boolean mRussian;
     private List<PinyinDictionary.Candidate> mCandidates = Collections.emptyList();
     private int mPage;
 
@@ -134,8 +139,6 @@ public class LeanbackImeService extends InputMethodService {
     @Override
     public void onCreate() {
         super.onCreate();
-        mChinese = getSharedPreferences("language", MODE_PRIVATE).getBoolean("chinese",
-                "zh".equals(Locale.getDefault().getLanguage()));
         if (!"rgsp".equals(android.os.Build.DEVICE)) return;
         new Thread(() -> {
             try (FileInputStream source = new FileInputStream("/system/etc/rgsp/roc-pinyin.tsv.gz")) {
@@ -161,7 +164,8 @@ public class LeanbackImeService extends InputMethodService {
 
     @Override
     public void onInitializeInterface() {
-        mKeyboardController = new LeanbackKeyboardController(this, mInputListener);
+        mKeyboardContainer = new LeanbackKeyboardContainer(this);
+        mKeyboardController = mKeyboardContainer.createController(mInputListener);
         mEnterSpaceBeforeCommitting = false;
         mSuggestionsFactory = new LeanbackSuggestionsFactory(this, MAX_SUGGESTIONS);
     }
@@ -223,6 +227,13 @@ public class LeanbackImeService extends InputMethodService {
         mEnterSpaceBeforeCommitting = false;
         clearPinyin();
         mPinyinEditor = LeanbackKeyboardContainer.supportsPinyin(attribute);
+        // A locale change may recreate the input view without recreating this service.
+        mChinese = getSharedPreferences("language", MODE_PRIVATE).getBoolean("chinese",
+                "zh".equals(Locale.getDefault().getLanguage()));
+        mRussianEditor = mPinyinEditor && mKeyboardContainer.hasRussianKeyboard();
+        mRussian = mRussianEditor && !mChinese
+                && getSharedPreferences("language", MODE_PRIVATE).getBoolean("russian", false);
+        mKeyboardContainer.selectRussian(mRussian);
         mSuggestionsFactory.onStartInput(attribute);
         mKeyboardController.onStartInput(attribute);
     }
@@ -384,7 +395,10 @@ public class LeanbackImeService extends InputMethodService {
     private void updateCandidateStrip() {
         if (!mKeyboardController.areSuggestionsEnabled()) return;
         ArrayList<String> labels = new ArrayList<>();
-        if (mPinyinEditor && mPinyinDictionary != null) {
+        if (mRussianEditor && (!mChinese || mPinyinDictionary == null)) {
+            labels.add(mRussian ? RUSSIAN_TO_ENGLISH : SWITCH_TO_RUSSIAN);
+        }
+        if (mPinyinEditor && !mRussian && mPinyinDictionary != null) {
             labels.add(mChinese ? SWITCH_TO_ENGLISH : SWITCH_TO_CHINESE);
             if (mSpelling.length() > 0) {
                 if (mPage > 0) labels.add(PREVIOUS_PAGE);
@@ -414,18 +428,39 @@ public class LeanbackImeService extends InputMethodService {
         commitPinyin(editor, text, letters);
     }
 
-    private boolean handlePinyin(InputConnection editor, int type, CharSequence value) {
-        if (!mPinyinEditor || mPinyinDictionary == null) return false;
-        String label = value == null ? "" : value.toString();
-        if (type == LeanbackKeyboardController.InputListener.ENTRY_TYPE_SUGGESTION
-                && (SWITCH_TO_CHINESE.equals(label) || SWITCH_TO_ENGLISH.equals(label))) {
+    private boolean switchLanguage(InputConnection editor, String label) {
+        boolean russian = SWITCH_TO_RUSSIAN.equals(label);
+        boolean chinese = SWITCH_TO_CHINESE.equals(label);
+        boolean fromRussian = RUSSIAN_TO_ENGLISH.equals(label);
+        if (!russian && !chinese && !fromRussian && !SWITCH_TO_ENGLISH.equals(label)) return false;
+        // Do not pass a stale switch label to the generic suggestion handler:
+        // it would replace the editor text. Russian needs no Pinyin dictionary.
+        if (!mPinyinEditor || fromRussian != mRussian) return true;
+        if (russian || fromRussian) {
+            if (!mRussianEditor || (mChinese && mPinyinDictionary != null)) return true;
+        } else {
+            if (mPinyinDictionary == null || chinese == mChinese) return true;
             commitDefaultPinyin(editor);
-            mChinese = SWITCH_TO_CHINESE.equals(label);
-            getSharedPreferences("language", MODE_PRIVATE).edit().putBoolean("chinese", mChinese).apply();
-            updateCandidateStrip();
-            return true;
         }
-        if (!mChinese) return false;
+        mChinese = chinese;
+        mRussian = russian;
+        mEnterSpaceBeforeCommitting = false;
+        getSharedPreferences("language", MODE_PRIVATE).edit()
+                .putBoolean("chinese", mChinese).putBoolean("russian", mRussian).apply();
+        mKeyboardContainer.selectRussian(mRussian);
+        mKeyboardContainer.showAlphabet();
+        updateCandidateStrip();
+        return true;
+    }
+
+    private boolean handlePinyin(InputConnection editor, int type, CharSequence value) {
+        String label = value == null ? "" : value.toString();
+        if (type == LeanbackKeyboardController.InputListener.ENTRY_TYPE_SUGGESTION) {
+            // The strip can shrink between key-down and key-up. Never let an
+            // invalid index reach the generic replace-all completion path.
+            if (label.isEmpty() || switchLanguage(editor, label)) return true;
+        }
+        if (!mPinyinEditor || mPinyinDictionary == null || !mChinese) return false;
         int letters = mSpelling.length();
         switch (type) {
             case LeanbackKeyboardController.InputListener.ENTRY_TYPE_STRING:

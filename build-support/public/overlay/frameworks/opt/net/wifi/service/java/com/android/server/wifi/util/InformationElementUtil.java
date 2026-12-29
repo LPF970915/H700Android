@@ -526,8 +526,14 @@ public class InformationElementUtil {
                 // Offer WPA2 only when the AP advertises PSK in the same RSN IE.
                 // SAE-only and enterprise networks must keep their security type.
                 if (WPA2_TRANSITION_ONLY && rsnKeyManagement.contains(ScanResult.KEY_MGMT_PSK)) {
-                    rsnKeyManagement.remove(Integer.valueOf(ScanResult.KEY_MGMT_SAE));
-                    rsnKeyManagement.remove(Integer.valueOf(ScanResult.KEY_MGMT_FT_SAE));
+                    // A beacon can repeat an AKM. Leaving even one SAE entry makes
+                    // Android try a method the product STA cannot negotiate.
+                    for (int i = rsnKeyManagement.size() - 1; i >= 0; i--) {
+                        int akm = rsnKeyManagement.get(i);
+                        if (akm == ScanResult.KEY_MGMT_SAE || akm == ScanResult.KEY_MGMT_FT_SAE) {
+                            rsnKeyManagement.remove(i);
+                        }
+                    }
                 }
                 // Default AKM
                 if (rsnKeyManagement.isEmpty()) {

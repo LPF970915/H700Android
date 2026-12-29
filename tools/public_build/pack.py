@@ -9,7 +9,10 @@ import os
 import stat
 import struct
 import sys
-from common import REPO, copy_sparse, load, regular, require_hash, require_manifest_binding, run, sha, write_json
+from boot_sources import BootSources, GROW_ENTRY, PATHS, check_script, require_extraction, unique_fields
+from check_axes import LEGACY, check_partitions
+from common import (REPO, copy_sparse, keyboard_digest, load, regular, require_hash,
+                    require_manifest_binding, run, sha, write_json)
 sys.path.insert(0, str(REPO / 'tools'))
 from android_bootimg import read_header, component_offsets, pack as pack_boot
 from android_sparse_to_raw import convert
@@ -49,7 +52,41 @@ def check_properties(system, work):
             raise ValueError(f'Built system does not satisfy {key}={value}')
 
 
-def boot_prefix(inputs, system, work):
+def check_keyboard(system, work, expected):
+    for name in ('/system/app/LeanbackIME/LeanbackIME.apk', '/system/etc/rgsp/leanback.sha256'):
+        dest = Path(name).name
+        if (work / dest).exists() or (work / dest).is_symlink():
+            raise ValueError('Refuse overwriting keyboard readback')
+        run(['debugfs', '-R', f'dump {name} {dest}', system.resolve()], cwd=work)
+    digest = keyboard_digest(work / 'LeanbackIME.apk', work / 'leanback.sha256')
+    if expected != digest:
+        raise ValueError('LeanbackIME differs from the public build receipt')
+    return digest
+
+
+GROW_SOURCE = REPO / PATHS[GROW_ENTRY]
+
+
+def grow_script(sources=None):
+    return check_script(GROW_SOURCE, (sources or BootSources()).final[GROW_ENTRY])
+
+
+def update_boot_helpers(entries, replacements):
+    pending = dict(replacements)
+    if len({entry['name'] for entry in entries}) != len(entries):
+        raise ValueError('Duplicate boot archive member')
+    for entry in entries:
+        if entry['name'] in pending:
+            if entry['nlink'] != 1 or not stat.S_ISREG(entry['mode']):
+                raise ValueError('Expected a regular, unlinked boot helper')
+            entry['data'] = pending.pop(entry['name'])
+            entry.update(uid=0, gid=0, mode=stat.S_IFREG | 0o755)
+    if pending:
+        raise ValueError('Reference boot archive lacks required helper entries')
+
+
+def boot_prefix(inputs, system, work, sources=None):
+    sources = sources or BootSources()
     spec = load('external-inputs.json')['reference_image']
     base = require_hash(inputs / 'prefix.raw', spec['ranges']['prefix']['sha256'])
     data = bytearray(base.read_bytes())
@@ -60,8 +97,8 @@ def boot_prefix(inputs, system, work):
     offsets = component_offsets(header)
     original = template.read_bytes()
     entries = parse(gzip.decompress(original[offsets['ramdisk']:offsets['ramdisk']+header['ramdisk_size']]))
-    old = {e['name']: e for e in entries}
-    replacements = {}
+    sources.verify(entries, final=False)
+    replacements = {GROW_ENTRY: grow_script(sources)}
     for name in ['roc-grow-userdata-gpt', 'e2fsck_static', 'roc-resize2fs-static']:
         dest = work / name
         run(['debugfs', '-R', f'dump /system/bin/{name} {dest}', system])
@@ -70,14 +107,7 @@ def boot_prefix(inputs, system, work):
         if body[:6] != b'\x7fELF\x02\x01' or int.from_bytes(body[18:20], 'little') != 183:
             raise ValueError(f'Boot helper must be ELF64 AArch64: {name}')
         replacements['grow/' + name] = body
-    for entry in entries:
-        if entry['name'] in replacements:
-            if entry['nlink'] != 1:
-                raise ValueError('Unexpected hard-linked boot helper')
-            entry['data'] = replacements.pop(entry['name'])
-            entry.update(uid=0, gid=0, mode=stat.S_IFREG | 0o755)
-    if replacements:
-        raise ValueError('Reference boot archive lacks required helper entries')
+    update_boot_helpers(entries, replacements)
     ramdisk = work / 'ramdisk.gz'
     ramdisk.write_bytes(gzip.compress(b''.join(emit(e) for e in entries), mtime=0))
     boot = work / 'boot.raw'
@@ -85,6 +115,11 @@ def boot_prefix(inputs, system, work):
     _, new_header = read_header(boot)
     new_offsets = component_offsets(new_header)
     rebuilt = boot.read_bytes()
+    start_rd = new_offsets['ramdisk']
+    readback = parse(gzip.decompress(rebuilt[start_rd:start_rd+new_header['ramdisk_size']]))
+    sources.verify(readback, final=True)
+    if len(rebuilt) != length or readback != entries:
+        raise ValueError('Ramdisk readback differs from intended changes')
     for name in ['kernel', 'second', 'dtb']:
         size = header.get('dt_size_detected', header['dt_size']) if name == 'dtb' else header[name + '_size']
         if original[offsets[name]:offsets[name]+size] != rebuilt[new_offsets[name]:new_offsets[name]+size]:
@@ -93,8 +128,12 @@ def boot_prefix(inputs, system, work):
         raise ValueError('Unexpected boot SELinux command line')
     data[start:start+length] = rebuilt
     target = work / 'prefix.raw'
-    target.write_bytes(data)
-    return target
+    with target.open('xb') as stream:
+        stream.write(data)
+    with target.open('rb') as stream:
+        if hashlib.file_digest(stream, 'sha256').digest() != hashlib.sha256(data).digest():
+            raise ValueError('Boot prefix readback mismatch')
+    return target, hashlib.sha256(replacements[GROW_ENTRY]).hexdigest()
 
 
 def clean_userdata(path, layout, android_tools=None):
@@ -151,21 +190,29 @@ def main(args):
         raise ValueError('Use output paths without spaces for debugfs')
     if output.exists():
         raise ValueError('Choose a new output directory')
-    built = json.loads(regular(product / 'public-build.json').read_text())
-    if not built['passed'] or built['product'] != 'roc_os_release_candidate-user':
+    built = json.loads(regular(product / 'public-build.json').read_bytes(), object_pairs_hook=unique_fields)
+    if (not isinstance(built, dict) or built.get('passed') is not True
+            or built.get('product') != 'roc_os_release_candidate-user'):
         raise ValueError('A successful public user build receipt is required')
     manifest_sha = require_manifest_binding(built)
+    sources = BootSources()
+    sources.require_receipt(built)
+    spec = load('external-inputs.json')['reference_image']
+    require_extraction(inputs, spec, load('source-manifest.json'), sources)
     build_receipt_sha = sha(product / 'public-build.json')
     for name in ['system.img', 'vendor.img', 'ramdisk.img']:
         require_hash(product / name, built['images'][name])
-    spec = load('external-inputs.json')['reference_image']
     for name in ['prefix', 'backup_gpt']:
         require_hash(inputs / (name + '.raw'), spec['ranges'][name]['sha256'])
     output.mkdir(parents=True)
     system = expand(product / 'system.img', output / 'system.raw', spec['ranges']['system']['bytes'])
     vendor = expand(product / 'vendor.img', output / 'vendor.raw', spec['ranges']['vendor']['bytes'])
     check_properties(system, output)
-    prefix = boot_prefix(inputs, system, output)
+    keyboard = check_keyboard(system, output, built.get('leanback_sha256'))
+    prefix, grow_sha = boot_prefix(inputs, system, output, sources)
+    sticks = check_partitions(output / 'boot.raw', vendor, output, required=LEGACY)
+    if sticks['module_sha256'] != built.get('stick_module_sha256'):
+        raise ValueError('Stick module differs from the public build receipt')
     userdata = clean_userdata(output / 'userdata.raw', spec['layout'], output)
     raw = output / 'ROC_OS_ARM64_community.img'
     ranges = [(0, prefix), (spec['ranges']['system']['offset'], system),
@@ -183,8 +230,14 @@ def main(args):
         actual = hashlib.file_digest(stream, 'sha256').hexdigest()
     if actual != raw_hash:
         raise ValueError('Complete gzip readback mismatch')
+    require_hash(product / 'public-build.json', build_receipt_sha)
+    require_manifest_binding(built)
+    BootSources().require_receipt(built)
     write_json(output / 'result.json', {'passed': True, 'bytes': packed.stat().st_size,
                'source_manifest_sha256': manifest_sha, 'public_build_receipt_sha256': build_receipt_sha,
+               **sources.binding(), 'grow_archive_sha256': sources.archive[GROW_ENTRY],
+               'grow_script_sha256': grow_sha,
+               'leanback_sha256': keyboard, 'stick_input': sticks,
                'sha256': sha(packed), 'raw_bytes': raw.stat().st_size, 'raw_sha256': raw_hash,
                'system_input_sha256': sha(product / 'system.img'), 'vendor_input_sha256': sha(product / 'vendor.img'),
                'hardware_kernel_dtb_retained': True, 'userdata_created_empty': True,

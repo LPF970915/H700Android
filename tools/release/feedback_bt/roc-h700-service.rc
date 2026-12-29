@@ -1,0 +1,59 @@
+# Start only after model selection. Do not start via class or interface.
+service vendor.bluetooth-1-0 /vendor/bin/hw/android.hardware.bluetooth@1.0-service
+    class hal
+    disabled
+    oneshot
+    capabilities BLOCK_SUSPEND NET_ADMIN SYS_NICE
+    user bluetooth
+    group bluetooth
+    writepid /dev/stune/foreground/tasks
+
+on boot && property:ro.boot.roc_model=rg35xxplus && property:ro.boot.product.hardware.sku=roc_rtl8821cs
+    chown bluetooth bluetooth /dev/ttyS1
+    chmod 0660 /dev/ttyS1
+    start vendor.bluetooth-1-0
+
+on boot && property:ro.boot.roc_model=rg35xxh && property:ro.boot.product.hardware.sku=roc_rtl8821cs
+    chown bluetooth bluetooth /dev/ttyS1
+    chmod 0660 /dev/ttyS1
+    start vendor.bluetooth-1-0
+
+on boot && property:ro.boot.roc_model=rg35xxsp && property:ro.boot.product.hardware.sku=roc_rtl8821cs
+    chown bluetooth bluetooth /dev/ttyS1
+    chmod 0660 /dev/ttyS1
+    start vendor.bluetooth-1-0
+
+on boot && property:ro.boot.roc_model=rg35xxpro && property:ro.boot.product.hardware.sku=roc_rtl8821cs
+    chown bluetooth bluetooth /dev/ttyS1
+    chmod 0660 /dev/ttyS1
+    start vendor.bluetooth-1-0
+
+on boot && property:ro.boot.roc_model=rg40xxh && property:ro.boot.product.hardware.sku=roc_rtl8821cs
+    chown bluetooth bluetooth /dev/ttyS1
+    chmod 0660 /dev/ttyS1
+    start vendor.bluetooth-1-0
+
+on boot && property:ro.boot.roc_model=rg40xxv && property:ro.boot.product.hardware.sku=roc_rtl8821cs
+    chown bluetooth bluetooth /dev/ttyS1
+    chmod 0660 /dev/ttyS1
+    start vendor.bluetooth-1-0
+
+on boot && property:ro.boot.roc_model=rg34xx && property:ro.boot.product.hardware.sku=roc_rtl8821cs
+    chown bluetooth bluetooth /dev/ttyS1
+    chmod 0660 /dev/ttyS1
+    start vendor.bluetooth-1-0
+
+on boot && property:ro.boot.roc_model=rg34xxsp && property:ro.boot.product.hardware.sku=roc_rtl8821cs
+    chown bluetooth bluetooth /dev/ttyS1
+    chmod 0660 /dev/ttyS1
+    start vendor.bluetooth-1-0
+
+on boot && property:ro.boot.roc_model=rgcubexx && property:ro.boot.product.hardware.sku=roc_rtl8821cs
+    chown bluetooth bluetooth /dev/ttyS1
+    chmod 0660 /dev/ttyS1
+    start vendor.bluetooth-1-0
+
+on boot && property:ro.boot.roc_model=rgsp && property:ro.boot.product.hardware.sku=roc_rtl8821cs
+    chown bluetooth bluetooth /dev/ttyS1
+    chmod 0660 /dev/ttyS1
+    start vendor.bluetooth-1-0

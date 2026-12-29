@@ -8,6 +8,12 @@ import subprocess
 
 REPO = Path(__file__).resolve().parents[2]
 SUPPORT = REPO / 'build-support/public'
+HOST_LIB = 'prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8/sysroot/usr/lib/'
+BSP_LINKS = {
+    'build/envsetup.sh': 'make/envsetup.sh',
+    HOST_LIB + 'libncurses.so.5': 'libncurses.so.5.9',
+    HOST_LIB + 'libtinfo.so.5': 'libtinfo.so.5.9',
+}
 
 
 def sha(path):
@@ -22,6 +28,15 @@ def regular(path):
     return path
 
 
+def keyboard_digest(apk, checksum):
+    """Bind first-boot input setup to this build's signed Leanback APK."""
+    apk, checksum = regular(apk), regular(checksum)
+    digest = sha(apk)
+    if not apk.stat().st_size or checksum.read_bytes() != (digest + '\n').encode('ascii'):
+        raise ValueError('LeanbackIME APK and first-boot checksum do not match')
+    return digest
+
+
 def inside(root, name):
     p = PurePosixPath(name)
     if p.is_absolute() or not p.parts or '..' in p.parts or any(c in name for c in '\\\n\r\0'):
@@ -31,6 +46,21 @@ def inside(root, name):
     if not target.resolve().is_relative_to(root):
         raise ValueError(f'Path escapes root: {name}')
     return target
+
+
+def bsp_input(root, name):
+    """Accept the BSP's three exact relative links, or ordinary copies.
+
+    Do not follow arbitrary links for keys, overlays, image inputs or outputs.
+    """
+    path = inside(root, name)
+    if path.is_symlink():
+        if name not in BSP_LINKS or os.readlink(path) != BSP_LINKS[name]:
+            raise ValueError(f'Unexpected BSP link: {name}')
+        path = path.parent / BSP_LINKS[name]
+    if path.resolve(strict=True) != path:
+        raise ValueError(f'Linked BSP target or parent: {name}')
+    return regular(path)
 
 
 def load(name):
@@ -73,7 +103,8 @@ def require_hash(path, expected):
 
 def require_manifest_binding(receipt):
     expected = sha(regular(REPO / 'build-support/public/source-manifest.json'))
-    if receipt.get('passed') is not True or receipt.get('source_manifest_sha256') != expected:
+    if (not isinstance(receipt, dict) or receipt.get('passed') is not True
+            or receipt.get('source_manifest_sha256') != expected):
         raise ValueError('Receipt does not match the current public source manifest; '
                          'prepare a separate tree for this source revision')
     return expected

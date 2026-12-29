@@ -2,11 +2,13 @@
 
 **为 H700 掌机适配的 Android 10，用实体按键操作没有触摸屏的安卓设备。**
 
-[English](README.en.md) · [当前状态](docs/CURRENT_STATUS.md) · [下载与校验](docs/PUBLIC_DOWNLOADS.md) · [构建指南](docs/PUBLIC_BUILD.md)
+[English](README.en.md) · [当前状态](docs/CURRENT_STATUS.md) · [下载与校验](docs/PUBLIC_DOWNLOADS.md) · [构建指南](docs/PUBLIC_BUILD.md) · [0.0.5 RC1 发行说明（未发布）](docs/ROC_OS_0.0.5-rc1_20261228.md)
 
-**当前正式版 0.0.4 · 2026-11-22**。一张系统卡支持十二款 H700 掌机。首次开机默认进入 35XX H 组，音量键切换五组面板，十字键只在当前组内选机型。保存后，下次按电源直接进入 Android。
+**当前正式版 0.0.4 · 2026-11-22**。同一份镜像列出十二款 H700 掌机的配置。首次开机默认进入 35XX H 组，音量键切换五组面板，十字键只在当前组内选机型。保存后，下次按电源直接进入 Android。
 
-[各机型首次开机按键表](docs/H700_BOOT_GUIDE_0.0.4_zh-CN.md) · [0.0.4 发行说明](docs/ROC_OS_0.0.4_20261122.md) · [网盘与 SHA-256](docs/PUBLIC_DOWNLOADS.md)
+> **RG28XX 请先看[显示问题 #9](https://github.com/LPF970915/H700Android/issues/9)。** 正式版有首启菜单花屏和 Android 画面重复的反馈。请先保留可用的系统卡，菜单看不清时不要盲按保存。其他机型也请先确认实际画面。
+
+[Google Drive 备用下载](https://drive.google.com/drive/folders/1PxBGe1aMSHR3tAqZTHB19Ir66WlqDlVj?usp=drive_link) · [各机型首次开机按键表](docs/H700_BOOT_GUIDE_0.0.4_zh-CN.md) · [0.0.4 发行说明](docs/ROC_OS_0.0.4_20261122.md) · [网盘与 SHA-256](docs/PUBLIC_DOWNLOADS.md)
 
 ## 当前功能
 
@@ -19,12 +21,13 @@
 
 ## 源码与自行构建
 
-仓库提供 H700 适配层、源码覆盖、构建与验证工具及公开工程记录；大型基础源码和镜像通过网盘获取。当前公共 Android 覆盖层含 **1,766 个目标、633 个仓库输入**，已包括 Navigation18 和 ViewRoot 导航保护。
+仓库提供 H700 适配层、源码覆盖、构建与验证工具及公开工程记录；大型基础源码和镜像通过网盘获取。覆盖层包括 Navigation18 和 ViewRoot 导航保护。文件数、校验值和待验证项目见[当前构建状态](docs/PUBLIC_BUILD_STATUS.md)。
 
 真实生产构建已完成 framework、双 ABI ART 及依赖 preopt，其产物继续包含在 0.0.4。公共构建入口仍从指定 **0.0.1 提取 kernel、DTB、bootloader 和基础 ramdisk**。公共指南的 Android 用户空间重编范围与作者的增量整卡封装范围见[构建验证状态](docs/PUBLIC_BUILD_STATUS.md)；最新组件与依赖入口见[源码地图](docs/TEST10_SOURCE_MAP.md)。
 
 - [公共构建指南](docs/PUBLIC_BUILD.md)
 - [H616 基础源码来源](docs/H616_ANDROID10_PROVENANCE_20260902.md)
+- [只读核对 0.0.1／0.0.4 内核配置、设备树及分机型显示参数](docs/KERNEL_AND_DEVICE_TREE.md)
 - [第三方来源与许可](docs/THIRD_PARTY_INPUTS.md)
 - [历史版本记录](docs/HISTORY.md)与[工具分类](tools/README.md)
 

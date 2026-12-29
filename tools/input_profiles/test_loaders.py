@@ -33,8 +33,18 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    args.output.mkdir(parents=True, exist_ok=False)
-    assert digest(MODULE) == MODULE_SHA
+    result = exercise(args.output, MODULE, MODULE_SHA, HERE / "h700_optional_axes.sh",
+                      HERE / "rgsp-stick-axes.sh")
+    print(json.dumps({k: v for k, v in result.items() if k != "rows"}, indent=2))
+
+
+def exercise(output, module_file, module_sha, early_script, vendor_script):
+    """Run the original fixtures or a pinned release pair in a new sandbox."""
+    if not __debug__:
+        raise RuntimeError("Tests require assertions")
+    output = output.resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    assert digest(module_file) == module_sha
     # Pin the exact retained binary in the receipt. Its original-image binding
     # is retained by Test5/Test7 prefix receipts, not invented by this test.
     actual_busybox_sha = digest(BUSYBOX)
@@ -46,13 +56,13 @@ def main():
     rows = []
 
     def early(name, model="rg35xxh", sticks="2", expect_load=True, **kw):
-        case = args.output / ("early-" + name)
+        case = output / ("early-" + name)
         case.mkdir()
         root = case / "root"
         module = root / "vendor/modules/h700_stick_axes.ko"
         module.parent.mkdir(parents=True)
         if not kw.get("missing_module"):
-            data = MODULE.read_bytes()
+            data = module_file.read_bytes()
             module.write_bytes((b"!" + data[1:]) if kw.get("bad_hash") else data)
         cmdline = case / "cmdline"
         cmdline.write_text(kw.get("cmdline", "androidboot.roc_model=%s androidboot.roc_sticks=%s" % (model, sticks)))
@@ -66,11 +76,12 @@ def main():
         bb.write_text("#!/bin/sh\nif [ \"$1\" = insmod ]; then\n"
                       + " shift\n printf '%s\\n' \"$*\" >> " + shlex.quote(str(attempts)) + "\n"
                       + " exit " + str(kw.get("load_result", 0)) + "\nfi\n"
+                      + 'case "$1" in cat|grep|sha256sum) ;; *) exit 99;; esac\n'
                       + "exec /usr/bin/qemu-aarch64 -L " + shlex.quote(str(SYSROOT)) + " "
                       + shlex.quote(str(BUSYBOX)) + ' "$@"\n')
         bb.chmod(0o755)
         command = ["/usr/bin/qemu-aarch64", "-L", str(SYSROOT), str(BUSYBOX), "sh",
-                   str(HERE / "h700_optional_axes.sh"), str(root), str(modules),
+                   str(early_script), str(root), str(modules),
                    str(bb), kw.get("kernel", "4.9.170"), str(cmdline), str(case / "sysmodules")]
         completed = subprocess.run(command, capture_output=True, text=True, timeout=15)
         (case / "output.txt").write_text(completed.stdout + completed.stderr)
@@ -83,7 +94,7 @@ def main():
                      "mother_busybox_shell_and_hash": True, "module_load_mocked": True})
 
     def android(name, model="rg35xxh", sticks="2", expect_load=True, **kw):
-        case = args.output / ("android-" + name)
+        case = output / ("android-" + name)
         case.mkdir()
         attempts = case / "attempts"
         logs = case / "android.log"
@@ -94,14 +105,14 @@ def main():
             + ";; ro.boot.roc_sticks) printf '%s\\n' " + quoted(sticks) + ";; *) exit 99;; esac; }\n"
             + "uname(){ printf '%s\\n' " + quoted(kw.get("kernel", "4.9.170")) + "; }\n"
             + "sha256sum(){ [ \"$1\" = /vendor/modules/h700_stick_axes.ko ] || exit 99; printf '%s  %s\\n' "
-            + quoted("0" * 64 if kw.get("bad_hash") else MODULE_SHA) + ' "$1"; }\n'
+            + quoted("0" * 64 if kw.get("bad_hash") else module_sha) + ' "$1"; }\n'
             + "grep(){ [ \"$2\" = '^h700_stick_axes ' ] && [ \"$3\" = /proc/modules ] || exit 99; return "
             + ("0" if kw.get("loaded") else "1") + "; }\n"
             + "cat(){ [ \"$1\" = /sys/module/h700_stick_axes/parameters/profile ] || exit 99; printf '%s\\n' "
             + quoted(kw.get("loaded_profile", model)) + "; }\n"
             + "insmod(){ printf '%s\\n' \"$*\" >> " + quoted(attempts) + "; return " + str(kw.get("load_result", 0)) + "; }\n"
             + "log(){ printf '%s\\n' \"$*\" >> " + quoted(logs) + "; }\n"
-            + ". " + quoted(HERE / "rgsp-stick-axes.sh") + "\n")
+            + ". " + quoted(vendor_script) + "\n")
         completed = subprocess.run(["/bin/sh", str(script)], capture_output=True, text=True, timeout=5)
         (case / "output.txt").write_text(completed.stdout + completed.stderr)
         loads = attempts.read_text().splitlines() if attempts.exists() else []
@@ -129,14 +140,15 @@ def main():
     early("missing_sticks", cmdline="androidboot.roc_model=rg35xxh", expect_load=False)
     early("injection", cmdline="androidboot.roc_model=rg35xxh;touch androidboot.roc_sticks=2", expect_load=False)
     result = {"passed": True, "cases": len(rows), "rows": rows,
-              "module_sha256": MODULE_SHA, "mother_busybox_sha256": actual_busybox_sha,
+              "module_sha256": module_sha, "mother_busybox_sha256": actual_busybox_sha,
               "mother_libraries_sha256": libraries,
-              "source_sha256": {name: digest(HERE / name) for name in
-                  ("h700_optional_axes.sh", "rgsp-stick-axes.sh", "test_loaders.py")},
+              "source_sha256": {"h700_optional_axes.sh": digest(early_script),
+                                "rgsp-stick-axes.sh": digest(vendor_script),
+                                "test_loaders.py": digest(Path(__file__))},
               "hardware_module_not_loaded": True,
               "scope": "actual candidate shell scripts; insmod and Android commands mocked"}
-    (args.output / "result.json").write_text(json.dumps(result, indent=2) + "\n")
-    print(json.dumps({k: v for k, v in result.items() if k != "rows"}, indent=2))
+    (output / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+    return result
 
 
 if __name__ == "__main__":

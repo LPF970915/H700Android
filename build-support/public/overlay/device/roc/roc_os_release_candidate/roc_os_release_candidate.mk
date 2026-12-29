@@ -14,7 +14,9 @@ PRODUCT_COPY_FILES := \
     device/roc/roc_os_release_candidate/configs/rgsp_fix63_graphics.rc:system/etc/init/rgsp_fix63_graphics.rc \
     device/roc/rgsp/prebuilts/local/mali_kbase.ko:vendor/modules/mali_kbase.ko \
     device/roc/roc_os_release_candidate/configs/roc-source64-startup.rc:system/etc/init/roc-source64-startup.rc \
+    device/roc/roc_os_release_candidate/configs/roc-model-display.rc:system/etc/init/roc-model-display.rc \
     device/roc/roc_os_release_candidate/configs/h700-usb-configfs.rc:system/etc/init/h700-usb-configfs.rc \
+    device/roc/roc_os_release_candidate/configs/privapp-permissions-roc-setup.xml:system/etc/permissions/privapp-permissions-roc-setup.xml \
     device/roc/roc_os_release_candidate/configs/roc-audio-interface.rc:vendor/etc/init/roc-audio-interface.rc \
     device/roc/roc_os_release_candidate/configs/roc-user-build.txt:system/etc/roc-user-build.txt \
     device/roc/roc_os_release_candidate/configs/retired-service.rc:system/etc/init/h700-network-validation-defaults.rc \
@@ -31,12 +33,11 @@ PRODUCT_COPY_FILES := \
     device/roc/roc_os_release_candidate/configs/default-permissions-roc-setup.xml:system/etc/default-permissions/default-permissions-roc-setup.xml \
     device/roc/roc_os_release_candidate/configs/roc-pinyin.tsv.gz:system/etc/rgsp/roc-pinyin.tsv.gz \
     device/roc/roc_os_release_candidate/configs/roc-pinyin.NOTICE:system/etc/rgsp/roc-pinyin.NOTICE \
-    device/roc/roc_os_release_candidate/configs/leanback.sha256:system/etc/rgsp/leanback.sha256 \
     $(PRODUCT_COPY_FILES)
 PRODUCT_PACKAGES := $(filter-out ROCProvisioning rgsp_kmsg_logger,$(PRODUCT_PACKAGES))
 PRODUCT_PACKAGES := $(filter-out CtsShimPrivPrebuilt CtsShimPrebuilt,$(PRODUCT_PACKAGES))
 GLOBAL_REMOVED_PACKAGES += CtsShimPrivPrebuilt CtsShimPrebuilt
-PRODUCT_PACKAGES += ROCReleaseProvisioning roc-power-release ROCReleaseLid ROCTimeDefaults
+PRODUCT_PACKAGES += ROCReleaseProvisioning roc-power-release ROCReleaseLid ROCTimeDefaults ROCLeanbackChecksum
 PRODUCT_PACKAGES := $(filter-out H700Lid,$(PRODUCT_PACKAGES))
 GLOBAL_REMOVED_PACKAGES += H700Lid
 GLOBAL_REMOVED_PACKAGES += ROCProvisioning rgsp_kmsg_logger

@@ -58,9 +58,11 @@ def early_patch(prefix):
     return new, bytes(toc[dt['offset']:dt['offset']+dt['bytes']])
 
 
-def early_tests(uboot, dtb):
-    receipt = json.loads((REPO/'docs/baselines/roc-os-h700-twelve-model-test8-20261116/early-receipt.json').read_bytes())
-    syms = {k:int(v,16) for k,v in receipt['symbols'].items()}
+def early_tests(uboot, dtb, representatives=REPS, *, entry=None):
+    if entry is None:
+        receipt = json.loads((REPO/'docs/baselines/roc-os-h700-twelve-model-test8-20261116/early-receipt.json').read_bytes())
+        entry = int(receipt['symbols']['roc_early_after_environment'], 16)
+    syms = {'roc_early_after_environment': entry}
     old = regular(bridge.ORIGINAL).read_bytes()
     rows = []
     def run(env, model, route, held=False):
@@ -73,7 +75,7 @@ def early_tests(uboot, dtb):
     for slide in (0,0x1000000):
         run({}, 'rg35xxh', 'selector')
         run({}, 'rg35xxh', 'selector', True)
-        for model in REPS:
+        for model in representatives:
             run(dict(roc_saved_model='rgsp',roc_next_model=model,roc_next_start='2'),model,'selector')
         for model in MODEL_PROFILE:
             run(dict(roc_saved_model=model),model,'start_saved')

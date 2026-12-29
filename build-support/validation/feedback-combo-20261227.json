@@ -1,0 +1,266 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-27",
+  "base_release": "0.0.4",
+  "version": "0.0.4-feedback-test1-combo1",
+  "full_android_rebuild": false,
+  "physical_device_tested": false,
+  "release_approved": false,
+  "scope": "offline image verification",
+  "images": [
+    {
+      "artifact": "ROC_OS_ARM64_ver0.0.4-feedback-test1-combo1.img.gz",
+      "bytes": 830136263,
+      "sha256": "1db4c8a5ca678d6f72565aa54a0b74d2e5d5290a88fa764a8b81b59999c0fcfe",
+      "raw_bytes": 32434554368,
+      "raw_sha256": "91c7adf8c23d986110ec27ad0c64640719d84514d285c1e2e14d1d17ac8bf66f",
+      "parent_sha256": "8a94669b45af34d7bd2b0944604802b1422afe2a2493474c6e883877cd1f6aa0",
+      "ranges": {
+        "prefix": "dd360268e237f3eaea0e4ae85d52848293e66b2a7a83f856dd28dda0e0dc4135",
+        "system": "a8204a668d9f133bd3c50fb152d3f5a11f45f0d7a9d53df0be33bac92d19d963",
+        "vendor": "73ad3343661d1a6e4b6fb27b7eb6b67696149e4f88a914c54c84f6b818febdb0",
+        "userdata": "00510e62096c9173211479f6d4d3c6bde3de9b1cb6f35812d3893ab74f88a54c",
+        "backup_gpt": "ba9ba2c16fbb57653f2d5b221bb2f0c2ee698550f1d9dc33df30b5565d23c5dc"
+      }
+    }
+  ],
+  "independent_extraction": {
+    "system_entries": 3667,
+    "vendor_entries": 526,
+    "userdata_root": [
+      ".",
+      "..",
+      "lost+found"
+    ],
+    "compiled": {
+      "system/priv-app/ROCReleaseProvisioning/ROCReleaseProvisioning.apk": "8293854491665f381d48823d1d2c97b1496d62ec19d6426db9e182d4e629c5f8",
+      "system/priv-app/PermissionController/PermissionController.apk": "4bb991c16dbd5e2276961a7e215b386831a2addad233e39d731b557fc6c8c11d",
+      "system/framework/wifi-service.rocsource.jar": "a804d9e00581a91506b8af875cb0c42d8dc430caa6f742e2b4cf50b9215e345c",
+      "vendor/bin/hw/wpa_supplicant": "2d6bd77e02544fffad5bba9d1946d360d9990de8664f97f54a7dde1310e32b66"
+    },
+    "checked_prerequisites": [
+      "ROC_OS_ARM64_ver0.0.4-feedback-test1.img.gz",
+      "ROC_OS_ARM64_ver0.0.4-feedback-test1-rg28xx-menu.img.gz",
+      "ROC_OS_ARM64_ver0.0.4-feedback-test1-media1.img.gz",
+      "ROC_OS_ARM64_ver0.0.4-feedback-test1-webview1.img.gz",
+      "ROC_OS_ARM64_ver0.0.4-feedback-test1-hdmi1.img.gz",
+      "ROC_OS_ARM64_ver0.0.4-feedback-test1-btplus1.img.gz",
+      "ROC_OS_ARM64_ver0.0.4-feedback-test1-charger1.img.gz",
+      "ROC_OS_ARM64_ver0.0.4-feedback-test1-ruime1.img.gz"
+    ],
+    "verified_payloads_excluding_build_prop": 47,
+    "identical_to_single_or_general": 43,
+    "combined_or_rebuilt": {
+      "/system/etc/init/roc-h700-bluetooth.rc": "4b2dc747a6a09623bffc0aea20ce769e4f7b6af5c32f2255ffe526186a3aa3c5",
+      "/ueventd.rc": "82e039c1e9b5acecd07a8e9d012c83b33c37fecd39bea56593fbcfc5428b2beb",
+      "/lib64/libbt-vendor.so": "5a83986cdd2c65c875cdb70d72430a81a43bd82d8e28a9e37b654e51c78c04cc",
+      "/etc/init/android.hardware.bluetooth@1.0-service.rc": "2b0efd4447507ac0fd94f73336d88dce90fbb16a740d84c6758ab3cfa6a2066c"
+    },
+    "removed_stale_files": 17
+  },
+  "boot": {
+    "selector_routes": 2,
+    "preview_rollback": true,
+    "rotations": 20,
+    "rotated_pixels": 307200,
+    "panels": {
+      "dispatch": 80,
+      "fallback": 8,
+      "corrupted_event": 2,
+      "rg28_uboot": 8,
+      "rg28_kernel": 12,
+      "rg28_profile": 5,
+      "rg28_events": 253,
+      "rg28_event_sha256": "16737826b3f220410c78a6466cb91a295a65cde7823e953a20dfef32b4b9828e",
+      "trace_sha256": "be67cd4f51b6216f22645ab636b38c1f97a02e01a0d1aaca011dd0c538c368d3",
+      "hardware_verified": false
+    },
+    "sticks": 45,
+    "native": {
+      "pass": true,
+      "checks": 927038,
+      "timeout_checks": 63,
+      "rescue_checks": 5235,
+      "models": 12,
+      "hardware_io": false
+    },
+    "picker_cases": 157,
+    "state": {
+      "saved_models": 12,
+      "previews_read_back": 72,
+      "invalid_previews_rejected": 6
+    },
+    "hook_cases": 228,
+    "early_cases": 88,
+    "handoffs": 28,
+    "selector_sha256": "a0a0bc54c2db8950d97d5d83d2b718ce6d1d3373856b3ae03b68af17337ab52f",
+    "simulated_sp": {
+      "from_default_keys": "RDDA",
+      "schema": 2,
+      "model_id": "rg35xxsp",
+      "save_default": false
+    },
+    "first_boot_simulation": {
+      "fixture": "regular sparse files, extracted ARM64 initramfs tools under qemu-aarch64",
+      "capacity_bytes": 63864569856,
+      "userdata_before_bytes": 21474836480,
+      "userdata_after_bytes": 52904851968,
+      "ext4_blocks": 12916223,
+      "ext4_block_size": 4096,
+      "protected_partitions_unchanged": true,
+      "gpt_both_crc": true,
+      "repeat_check_no_growth": true,
+      "fsck_read_only_after_passed": true,
+      "ramdisk_sha256": {
+        "roc-grow-userdata-gpt": "edcd9e8d5aad745b501a576434586ed2c1fc2d8ff3796b610058aa029e38421d",
+        "e2fsck_static": "9e1b2d56f4a9d603438272baf0060fc5bcb334d10365a8e01dd9e3b1c9e21949",
+        "roc-resize2fs-static": "99450f8bd604bb3891655d659517d83734c16daebb73582aba33cca5bbbf56fe"
+      }
+    }
+  },
+  "android_tests": {
+    "rsn": 30,
+    "supplicant": 3,
+    "home": 12,
+    "provisioning_policy": 9,
+    "provisioning_boots": 27,
+    "inputs": {
+      "lid.LidProfile": 656,
+      "lid.UniversalLidState": 3613,
+      "legacy_geometry": 3,
+      "source64": {
+        "axis_checks": 79,
+        "service_fragment_checks": 32,
+        "resume_checks": 58,
+        "key_navigation_checks": 163,
+        "key_wrapper_checks": 73,
+        "manifest_sha256": "9c56b393b969603edb14e8732f0b8b173ec350f92d3a310fd87b338ea946951d"
+      }
+    },
+    "android29_compile": true,
+    "physical_verified": false,
+    "usb": {
+      "profiles": 3,
+      "transitions": 9,
+      "rejected": 5,
+      "physical_verified": false
+    },
+    "CheckDownload": 7,
+    "Readout": 6,
+    "RadioReadout": 5
+  },
+  "radio": {
+    "eligible": [
+      "rg35xxplus",
+      "rg35xxh",
+      "rg35xxsp",
+      "rg35xxpro",
+      "rg40xxh",
+      "rg40xxv",
+      "rg34xx",
+      "rg34xxsp",
+      "rgcubexx",
+      "rgsp"
+    ],
+    "excluded": [
+      "rg28xx",
+      "rg35xx_2025"
+    ],
+    "negative_cases": 11,
+    "init_scripts": 2,
+    "manifests_merged": true,
+    "elf_closures": {
+      "android.hardware.bluetooth.audio@2.0.so": 19,
+      "android.hardware.bluetooth@1.0.so": 17,
+      "android.hardware.bluetooth.a2dp@1.0.so": 17,
+      "libbluetooth-binder.so": 125,
+      "libbluetooth.so": 57,
+      "libbluetooth_jni.so": 126,
+      "libldacBT_abr.so": 6,
+      "libldacBT_enc.so": 5,
+      "android.hardware.bluetooth@1.0-service": 21,
+      "android.hardware.bluetooth@1.0-impl.so": 21,
+      "libbt-vendor.so": 15
+    },
+    "policy_checks": 15,
+    "platform_signed": true,
+    "bsp_patch_segments": [
+      55,
+      132
+    ],
+    "runtime_verified": false,
+    "rfkill_path_verified_on_device": false,
+    "kernel": {
+      "kernel_sha256": "62c4feb1650f1c311e79ebfe75a979bac89f3da77f1ab6e46ad46a8924fdb6e6",
+      "uart": "ttyS1",
+      "reset": "PG19",
+      "pins": "PG6-PG9",
+      "power_cases": 7,
+      "modem_cases": 4,
+      "rfkill_bus": "/sys/devices/platform/soc/soc@03000000:bt",
+      "peripherals_mocked": true
+    },
+    "profiles": [
+      "a2dp",
+      "avrcp_target",
+      "gatt",
+      "hid_host"
+    ],
+    "additional_policy_checks": 13,
+    "bsp_inputs": 51,
+    "bsp_source_sha256": "5c1d7b19557dd493113af02f4bf23485eeacdb790444805a3fe35725b03cfc2e",
+    "uart_simulations": 6,
+    "host_power_cycles": 10,
+    "socket_failure_points": 12
+  },
+  "media": {
+    "omx_bits": 32,
+    "decoder_types": [
+      "video/avc",
+      "video/hevc",
+      "video/x-vnd.on2.vp9"
+    ],
+    "misplaced_elf32": 0,
+    "mutations_rejected": 10
+  },
+  "webview": {
+    "version": "153.0.8010.37",
+    "sha256": "dcb233a86d58ca922f8aa08dd4216c9158450866286d727a1358e502e935baa3",
+    "signed_by": "633fa41d8211d6d0916a819b89668c6de92e64232da67f9d16fd81c3b7e923ff",
+    "clean_data_only": true
+  },
+  "hdmi": {
+    "card": "ahubhdmi",
+    "rate_hz": 48000,
+    "channels": 2,
+    "services": "ecb085566ed442e57d3e257d080590ad87ffa5abfdf4b5310f6ee9f80038a070",
+    "unchanged_class_set": 6077,
+    "observed_nodes": ".*audio.*|hdmi",
+    "physical_output_verified": false,
+    "partial_events": 5184,
+    "invalid_events": 640
+  },
+  "charger": {
+    "single_service": true,
+    "original_program": true,
+    "policy_queries": 5,
+    "negative_tests": 6,
+    "arm64_reader": true,
+    "levels": 101,
+    "distinct_frames": 6,
+    "unknown_frame": true,
+    "runtime_verified": false,
+    "framebuffer_tested": false,
+    "charge_state_modified": false
+  },
+  "ime": {
+    "apk_sha256": "996701a4e610ccf237f7a91ecb687b5a477249e6a89bdbfae8a307e036987d93",
+    "cert_sha256": "0c36c56fc987292638584955eb12d4fe93eaef265a2ca7964a1b431d521d9db0",
+    "dex_sha256": "ac9b2f1990d2404b89388b487f20ad1ae5ae6d407cd3d4df7ce92433179bb01b",
+    "obsolete_removed": 2,
+    "dictionary_sha256": "50ac45e3513fb2a1943d14fff36b0fb529ed1db5f42a0d2bab97cfa264ca739b",
+    "keyboard_checksum_matches": true,
+    "russian_opt_in": true,
+    "host_checks": 334
+  }
+}

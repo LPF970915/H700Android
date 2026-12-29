@@ -1,0 +1,40 @@
+# Match the exact selector ID. The Plus and the 2025 share a display profile.
+on early-init && property:ro.boot.roc_model=rg35xxplus
+    setprop ro.boot.product.hardware.sku roc_rtl8821cs
+    setprop ro.bt.bdaddr_path /sys/class/addr_mgt/addr_bt
+
+on early-init && property:ro.boot.roc_model=rg35xxh
+    setprop ro.boot.product.hardware.sku roc_rtl8821cs
+    setprop ro.bt.bdaddr_path /sys/class/addr_mgt/addr_bt
+
+on early-init && property:ro.boot.roc_model=rg35xxsp
+    setprop ro.boot.product.hardware.sku roc_rtl8821cs
+    setprop ro.bt.bdaddr_path /sys/class/addr_mgt/addr_bt
+
+on early-init && property:ro.boot.roc_model=rg35xxpro
+    setprop ro.boot.product.hardware.sku roc_rtl8821cs
+    setprop ro.bt.bdaddr_path /sys/class/addr_mgt/addr_bt
+
+on early-init && property:ro.boot.roc_model=rg40xxh
+    setprop ro.boot.product.hardware.sku roc_rtl8821cs
+    setprop ro.bt.bdaddr_path /sys/class/addr_mgt/addr_bt
+
+on early-init && property:ro.boot.roc_model=rg40xxv
+    setprop ro.boot.product.hardware.sku roc_rtl8821cs
+    setprop ro.bt.bdaddr_path /sys/class/addr_mgt/addr_bt
+
+on early-init && property:ro.boot.roc_model=rg34xx
+    setprop ro.boot.product.hardware.sku roc_rtl8821cs
+    setprop ro.bt.bdaddr_path /sys/class/addr_mgt/addr_bt
+
+on early-init && property:ro.boot.roc_model=rg34xxsp
+    setprop ro.boot.product.hardware.sku roc_rtl8821cs
+    setprop ro.bt.bdaddr_path /sys/class/addr_mgt/addr_bt
+
+on early-init && property:ro.boot.roc_model=rgcubexx
+    setprop ro.boot.product.hardware.sku roc_rtl8821cs
+    setprop ro.bt.bdaddr_path /sys/class/addr_mgt/addr_bt
+
+on early-init && property:ro.boot.roc_model=rgsp
+    setprop ro.boot.product.hardware.sku roc_rtl8821cs
+    setprop ro.bt.bdaddr_path /sys/class/addr_mgt/addr_bt

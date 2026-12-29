@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-26",
+  "base_release": "0.0.4",
+  "full_android_rebuild": false,
+  "physical_device_tested": false,
+  "release_approved": false,
+  "images": [
+    {
+      "artifact": "ROC_OS_ARM64_ver0.0.4-feedback-test1.img.gz",
+      "bytes": 735553909,
+      "sha256": "8a94669b45af34d7bd2b0944604802b1422afe2a2493474c6e883877cd1f6aa0",
+      "raw_bytes": 32434554368,
+      "raw_sha256": "4b426c82248bbfbd70b446775f5aecc4dbb5262e55fe049061d7037604799bc7",
+      "parent_sha256": "4a4e9fd4e980b7d9effd3d23f4d423bedd8a615705de3175d6bb333b4df0e53e",
+      "ranges": {
+        "prefix": "dd360268e237f3eaea0e4ae85d52848293e66b2a7a83f856dd28dda0e0dc4135",
+        "system": "cfca6953b63a227c4c75813078f51608edab8799ee850150f88db9e365821753",
+        "vendor": "6ced86da61b29baac64e92c6a5807152a784b9b4515c6ab79e712fd08eac12b3",
+        "userdata": "00510e62096c9173211479f6d4d3c6bde3de9b1cb6f35812d3893ab74f88a54c",
+        "backup_gpt": "ba9ba2c16fbb57653f2d5b221bb2f0c2ee698550f1d9dc33df30b5565d23c5dc"
+      }
+    },
+    {
+      "artifact": "ROC_OS_ARM64_ver0.0.4-feedback-test1-rg28xx-menu.img.gz",
+      "bytes": 735553993,
+      "sha256": "3128f7b73ed7057118b8deb4a81ea6ef0528b595b859cc4d230c85b86f5eee66",
+      "raw_bytes": 32434554368,
+      "raw_sha256": "4768a8be7881d0ad1057385ffa58f3fdd840b3d5d22c430a6e9a733a785ebfe9",
+      "parent_sha256": "8a94669b45af34d7bd2b0944604802b1422afe2a2493474c6e883877cd1f6aa0",
+      "ranges": {
+        "prefix": "388e6516a996002d3529481e9a838b5e7e8a29eaaadd6fc7ac1c68d7b23e2fd4",
+        "system": "cfca6953b63a227c4c75813078f51608edab8799ee850150f88db9e365821753",
+        "vendor": "6ced86da61b29baac64e92c6a5807152a784b9b4515c6ab79e712fd08eac12b3",
+        "userdata": "00510e62096c9173211479f6d4d3c6bde3de9b1cb6f35812d3893ab74f88a54c",
+        "backup_gpt": "ba9ba2c16fbb57653f2d5b221bb2f0c2ee698550f1d9dc33df30b5565d23c5dc"
+      }
+    },
+    {
+      "artifact": "ROC_OS_ARM64_ver0.0.4-feedback-test1-media1.img.gz",
+      "bytes": 735634440,
+      "sha256": "d557d3d421b0967fb3b374c92dc0ddb09e454e48e13a9258e375e92c268c28b4",
+      "raw_bytes": 32434554368,
+      "raw_sha256": "b484fd2dd4e63ad693ac2fcba272127f844b102e229506107a8c2b6d4224e581",
+      "parent_sha256": "8a94669b45af34d7bd2b0944604802b1422afe2a2493474c6e883877cd1f6aa0",
+      "ranges": {
+        "prefix": "dd360268e237f3eaea0e4ae85d52848293e66b2a7a83f856dd28dda0e0dc4135",
+        "system": "3adbf440e383e70e681c67e731d532e69eee4db8d1456c5db6ffd32d0c93304f",
+        "vendor": "734bf3aff23173633987fc9c46bcb05cba7db264b062eda5de336b0439eda6dd",
+        "userdata": "00510e62096c9173211479f6d4d3c6bde3de9b1cb6f35812d3893ab74f88a54c",
+        "backup_gpt": "ba9ba2c16fbb57653f2d5b221bb2f0c2ee698550f1d9dc33df30b5565d23c5dc"
+      }
+    },
+    {
+      "artifact": "ROC_OS_ARM64_ver0.0.4-feedback-test1-webview1.img.gz",
+      "bytes": 830320951,
+      "sha256": "44bd560bc669b435a26180b2dde23858b5aac774f8d21e6788fd32a4115ed3b0",
+      "raw_bytes": 32434554368,
+      "raw_sha256": "6406b1334ce6a696d9d6adc89670898890038feb1eb0f832b9f9708cc7e4dbaf",
+      "parent_sha256": "8a94669b45af34d7bd2b0944604802b1422afe2a2493474c6e883877cd1f6aa0",
+      "ranges": {
+        "prefix": "dd360268e237f3eaea0e4ae85d52848293e66b2a7a83f856dd28dda0e0dc4135",
+        "system": "d5291dfb6154299ae55cb39396f395d7f38a64cf2c3514e67b9623b005345306",
+        "vendor": "6ced86da61b29baac64e92c6a5807152a784b9b4515c6ab79e712fd08eac12b3",
+        "userdata": "00510e62096c9173211479f6d4d3c6bde3de9b1cb6f35812d3893ab74f88a54c",
+        "backup_gpt": "ba9ba2c16fbb57653f2d5b221bb2f0c2ee698550f1d9dc33df30b5565d23c5dc"
+      }
+    },
+    {
+      "artifact": "ROC_OS_ARM64_ver0.0.4-feedback-test1-hdmi1.img.gz",
+      "bytes": 735592177,
+      "sha256": "049b8b8ac73670e3fe952564d21065e6ed177a72e7c2c472b894b401f839ea9c",
+      "raw_bytes": 32434554368,
+      "raw_sha256": "24e349ad28b8f1f467d17ee7749ab3aaa22edd1dfb1ab2121faffc065529e187",
+      "parent_sha256": "8a94669b45af34d7bd2b0944604802b1422afe2a2493474c6e883877cd1f6aa0",
+      "ranges": {
+        "prefix": "dd360268e237f3eaea0e4ae85d52848293e66b2a7a83f856dd28dda0e0dc4135",
+        "system": "6e9b49f89915c12bfa14f85d611a305d45db34b9b7283683931a14dd8c1aae8a",
+        "vendor": "3b5610e7c2f236a7f906b792611d070324aaa88bf3a91977985a2da9fdebaa05",
+        "userdata": "00510e62096c9173211479f6d4d3c6bde3de9b1cb6f35812d3893ab74f88a54c",
+        "backup_gpt": "ba9ba2c16fbb57653f2d5b221bb2f0c2ee698550f1d9dc33df30b5565d23c5dc"
+      }
+    },
+    {
+      "artifact": "ROC_OS_ARM64_ver0.0.4-feedback-test1-btplus1.img.gz",
+      "bytes": 740183811,
+      "sha256": "600ed83cce7c16f1409a42ba837e6a5b41a6123b5920cab2b5e5f4d8947188e2",
+      "raw_bytes": 32434554368,
+      "raw_sha256": "48458aa1aaf5304880dcbe25e12db3781e772f6d1ecf235cfbe955061d662113",
+      "parent_sha256": "8a94669b45af34d7bd2b0944604802b1422afe2a2493474c6e883877cd1f6aa0",
+      "ranges": {
+        "prefix": "dd360268e237f3eaea0e4ae85d52848293e66b2a7a83f856dd28dda0e0dc4135",
+        "system": "efc69ed9a50935fe8aaa564c502bc08867ef7775d902560fc21f40f00501e1ba",
+        "vendor": "a04a8586a1d2ba74c2f8367eeabbb81687a1c6c24691ba69ad4ef44cf5169723",
+        "userdata": "00510e62096c9173211479f6d4d3c6bde3de9b1cb6f35812d3893ab74f88a54c",
+        "backup_gpt": "ba9ba2c16fbb57653f2d5b221bb2f0c2ee698550f1d9dc33df30b5565d23c5dc"
+      }
+    },
+    {
+      "artifact": "ROC_OS_ARM64_ver0.0.4-feedback-test1-charger1.img.gz",
+      "bytes": 735539746,
+      "sha256": "3cb08203b372a57ccaae2df0c74cea4ce42ae1d073096bc1210ff5eea8b649c0",
+      "raw_bytes": 32434554368,
+      "raw_sha256": "328d2adcd84193a6a5133599b4a2d6ce42f9726dea77c12dbb03b692ee337dfc",
+      "parent_sha256": "8a94669b45af34d7bd2b0944604802b1422afe2a2493474c6e883877cd1f6aa0",
+      "ranges": {
+        "prefix": "dd360268e237f3eaea0e4ae85d52848293e66b2a7a83f856dd28dda0e0dc4135",
+        "system": "71318526ed4ed53eb6ad98601565f33500ec63541252ea0189bbff912bf857f7",
+        "vendor": "73b357cd1988dd74cc15b505bb4855118e0582421ce3335c1a41b124c873a249",
+        "userdata": "00510e62096c9173211479f6d4d3c6bde3de9b1cb6f35812d3893ab74f88a54c",
+        "backup_gpt": "ba9ba2c16fbb57653f2d5b221bb2f0c2ee698550f1d9dc33df30b5565d23c5dc"
+      }
+    },
+    {
+      "artifact": "ROC_OS_ARM64_ver0.0.4-feedback-test1-ruime1.img.gz",
+      "bytes": 735538063,
+      "sha256": "da8c770b1cc0c71aef4af6e67b896dde132a450ee5625d440e5ef84191f40ac3",
+      "raw_bytes": 32434554368,
+      "raw_sha256": "a75e2b81e7a0b59d4d4b4e9f7aea6166fe89fa67e7e787dddfe1748ac394b07e",
+      "parent_sha256": "8a94669b45af34d7bd2b0944604802b1422afe2a2493474c6e883877cd1f6aa0",
+      "ranges": {
+        "prefix": "dd360268e237f3eaea0e4ae85d52848293e66b2a7a83f856dd28dda0e0dc4135",
+        "system": "671eaffd516c3feb70474f067a541237bdc4c579aa79868fc2c5374ae74ae6e9",
+        "vendor": "6ced86da61b29baac64e92c6a5807152a784b9b4515c6ab79e712fd08eac12b3",
+        "userdata": "00510e62096c9173211479f6d4d3c6bde3de9b1cb6f35812d3893ab74f88a54c",
+        "backup_gpt": "ba9ba2c16fbb57653f2d5b221bb2f0c2ee698550f1d9dc33df30b5565d23c5dc"
+      }
+    }
+  ],
+  "tool": {
+    "artifact": "ROC_OfflineCheck_1.0.apk",
+    "bytes": 950791,
+    "sha256": "a0c1d3e8370de13ce543eb239181e83836086a95e4aeeadaa6169acb40ad5db7"
+  },
+  "compiled": {
+    "vendor/bin/hw/wpa_supplicant": "2d6bd77e02544fffad5bba9d1946d360d9990de8664f97f54a7dde1310e32b66",
+    "system/priv-app/ROCReleaseProvisioning/ROCReleaseProvisioning.apk": "8293854491665f381d48823d1d2c97b1496d62ec19d6426db9e182d4e629c5f8",
+    "system/priv-app/PermissionController/PermissionController.apk": "4bb991c16dbd5e2276961a7e215b386831a2addad233e39d731b557fc6c8c11d",
+    "system/framework/wifi-service.rocsource.jar": "a804d9e00581a91506b8af875cb0c42d8dc430caa6f742e2b4cf50b9215e345c"
+  },
+  "manifest_at_packaging": "73f50075333445acfc88d0596098fcbfcb49955aca07d1985a7d45f34ccddb28"
+}

@@ -1,0 +1,18 @@
+# Based on the Android Q default HAL. Do not start via class or interface.
+service vendor.bluetooth-1-0 /vendor/bin/hw/android.hardware.bluetooth@1.0-service
+    class hal
+    disabled
+    oneshot
+    capabilities BLOCK_SUSPEND NET_ADMIN SYS_NICE
+    user bluetooth
+    group bluetooth
+    writepid /dev/stune/foreground/tasks
+
+# Only the sunxi-bt parent, never an unqualified rfkill index. The driver
+# also checks the type at runtime. The state attribute is already 0644.
+on boot && property:ro.boot.roc_model=rg35xxplus && property:ro.boot.product.hardware.sku=roc_rg35xxplus
+    chown bluetooth bluetooth /dev/ttyS1
+    chmod 0660 /dev/ttyS1
+    chown bluetooth bluetooth /sys/devices/platform/soc/soc@03000000:bt/rfkill/rfkill0/state
+    chown bluetooth bluetooth /sys/devices/platform/soc/soc@03000000:bt/rfkill/rfkill1/state
+    start vendor.bluetooth-1-0

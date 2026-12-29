@@ -81,7 +81,7 @@ def before_after_property_delta(before, after):
     return {path for path in before if before[path] != after[path]}
 
 
-def boot_proof(prefix_file, prefix_hash, output):
+def boot_proof(prefix_file, prefix_hash, output, *, timings=None, portrait=False):
     import verify_final_handoff as machine
 
     original_tree = machine.tree
@@ -96,11 +96,12 @@ def boot_proof(prefix_file, prefix_hash, output):
     machine.tree = usb_tree
     try:
         namespace = argparse.Namespace(prefix=prefix_file, prefix_sha256=prefix_hash, output=output)
-        require(machine.main(namespace) == 0, 'Actual U-Boot handoff proof failed')
+        require(machine.main(namespace, timings=timings, portrait=portrait) == 0,
+                'Actual U-Boot handoff proof failed')
     finally:
         machine.tree = original_tree
     report = json.loads((output / 'result.json').read_text())
-    require(report['positive_cases'] == 24 and all(case['final_DTB']['usb0_port_type'] == 0
+    require(report['positive_cases'] == (28 if portrait else 24) and all(case['final_DTB']['usb0_port_type'] == 0
             for case in report['cases']), 'Incomplete proof of USB0 role for all models')
     return report['positive_cases']
 

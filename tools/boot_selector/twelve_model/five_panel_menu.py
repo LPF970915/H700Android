@@ -18,12 +18,20 @@ GROUP_OF = {model: i for i, group in enumerate(GROUPS) for model in group}
 assert set(GROUP_OF) == set(MODEL_METADATA) and sum(map(len, GROUPS)) == len(GROUP_OF)
 
 
-def native_source():
+def representatives(groups):
+    members = [m for group in groups for m in group]
+    if (not all(groups) or len(groups) < 3 or sorted(members) != sorted(MODEL_METADATA)
+            or groups[0][0] != 'rg35xxh'):
+        raise ValueError('Expected a complete, disjoint panel cycle starting with RG35XX H')
+    return tuple(group[0] for group in groups)
+
+
+def native_source(groups=GROUPS):
     src = source_of('selector_rescue.c')
     src = replace(src, '*initial=DEFAULT_MODEL_ID', '*initial="rg35xxh"')
-    reps = ', '.join(map(json.dumps, REPS))
+    reps = ', '.join(map(json.dumps, representatives(groups)))
     conditions = []
-    for i, group in enumerate(GROUPS):
+    for i, group in enumerate(groups):
         conditions.append('    if (' + ' || '.join(f'!strcmp(id, "{m}")' for m in group) + f') return {i};')
     start = src.index('/* Three user-requested')
     end = src.index('static void fail', start)
@@ -69,18 +77,19 @@ static unsigned preview_target(unsigned active_model, bool next) {
     if(blind&&!geometry)''')
 
 
-def hook_source():
+def hook_source(groups=GROUPS):
+    reps = representatives(groups)
     src = source_of('selector_init_rescue.sh')
     start = src.index('    # Resolve adjacency')
     end = src.index('    if [ "$CHOSEN" != "$TRIAL_NEXT"', start)
     src = src[:start] + src[end:]
     declarations = ['case "$MODEL" in']
-    for i, group in enumerate(GROUPS):
+    for i, group in enumerate(groups):
         declarations.extend([
             '    ' + '|'.join(group) + ')',
             '        MENU_MODELS=' + ','.join(group),
-            '        TRIAL_NEXT=' + REPS[(i + 1) % len(REPS)],
-            '        TRIAL_PREV=' + REPS[i - 1] + ';;',
+            '        TRIAL_NEXT=' + reps[(i + 1) % len(reps)],
+            '        TRIAL_PREV=' + reps[i - 1] + ';;',
         ])
     declarations.extend(["    *) stop 'unknown panel group'; exit 1;;", 'esac'])
     src = replace(src, 'ROTATION=0', '\n'.join(declarations) + '\nROTATION=0')
@@ -103,11 +112,15 @@ fi
     return replace(src, 'if [ "$CHOSEN" = "$MODEL" ]; then', 'if [ "$RESTART" = 0 ]; then')
 
 
-def build(work):
+def build(work, groups=GROUPS, *, native_filter=None):
     files = {}
     old = '!strcmp(s,"rg35xxh")||!strcmp(s,"rg34xxsp")||!strcmp(s,"rgcubexx")'
-    state = replace(source_of('boot_state_preview.c'), old, ' || '.join(f'!strcmp(s,"{m}")' for m in REPS))
-    for name, src in [('selector', native_source()), ('state', state.replace('three-panel', 'menu-panel'))]:
+    allowed = ' || '.join(f'!strcmp(s,"{m}")' for m in representatives(groups))
+    state = replace(source_of('boot_state_preview.c'), old, allowed)
+    native = native_source(groups)
+    if native_filter is not None:
+        native = native_filter(native)
+    for name, src in [('selector', native), ('state', state.replace('three-panel', 'menu-panel'))]:
         path = work / (name + '.c')
         path.write_text(src)
         output = work / name
@@ -116,6 +129,6 @@ def build(work):
                         '-D_FORTIFY_SOURCE=2', '-I', ASSETS, path, '-o', output], check=True)
         files['grow/roc-boot-' + name] = output.read_bytes()
     hook = work / 'selector-init.sh'
-    hook.write_text(hook_source())
+    hook.write_text(hook_source(groups))
     files['grow/roc-selector-init.sh'] = hook.read_bytes()
     return files

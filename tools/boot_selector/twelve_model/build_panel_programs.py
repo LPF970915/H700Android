@@ -318,7 +318,7 @@ def expected(streams,arch,profile,branch,getter_ok=True):
     return rows
 
 
-def execute(arch,patched,sections,symbols,streams,profile,branch,slide=0,*,getter_ok=True,wrong_event=False,direct=False,full=False,once=0):
+def execute(arch,patched,sections,symbols,streams,profile,branch,slide=0,*,getter_ok=True,wrong_event=False,direct=False,full=False,once=0,final_uboot=False):
     import unicorn as uc
     from unicorn import arm_const as ar,arm64_const as aa
     thumb=arch=='uboot';p=old_tables.ARCH[arch]
@@ -327,12 +327,29 @@ def execute(arch,patched,sections,symbols,streams,profile,branch,slide=0,*,gette
     mapped=(len(patched)+4095)&~4095
     cpu.mem_map(base,mapped,uc.UC_PROT_ALL if full else uc.UC_PROT_READ|uc.UC_PROT_EXEC)
     cpu.mem_write(base,patched)
-    trace=json.loads(TRACE.read_text())
+    require(not final_uboot or full, 'Final U-Boot requires the outer init path')
     if full:
         require(thumb and not direct,'Full original outer init is U-Boot only')
-        relocated,_=ub._relocate_original_for_emulator(ORIGINALS[arch].read_bytes(),218,slide)
-        cpu.mem_write(base,relocated)
-        for section in sections:cpu.mem_write(base+section['offset'],section['data'])
+        raw_trace = TRACE.read_bytes()
+        require(sha(raw_trace) == TRACE_SHA, 'Panel reset reference changed')
+        trace = json.loads(raw_trace)
+        original = ORIGINALS[arch].read_bytes()
+        relocated,_=ub._relocate_original_for_emulator(original,218,slide)
+        if final_uboot:
+            # Keep the candidate's complete code and data, including changed
+            # callbacks. Apply only the original, validated R_ARM_RELATIVE table.
+            table = slice(ub.RELDYN_START, ub.RELDYN_END)
+            require(patched[table] == original[table], 'Final relocation table differs')
+            image = bytearray(patched)
+            for address, kind in struct.iter_unpack('<II', patched[table]):
+                off = address - ub.BASE
+                require(kind == 23 and 0 <= off <= len(patched)-4, 'Invalid relocation')
+                value = struct.unpack_from('<I', patched, off)[0]
+                struct.pack_into('<I', image, off, value + slide)
+            cpu.mem_write(base, bytes(image))
+        else:
+            cpu.mem_write(base,relocated)
+            for section in sections:cpu.mem_write(base+section['offset'],section['data'])
         once_cell=base+0xf3db0;type_cell=base+0xf3dac
         cpu.mem_write(once_cell,struct.pack('<I',once))
         cpu.mem_map(0x03000000,0x100000)

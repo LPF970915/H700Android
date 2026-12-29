@@ -1,5 +1,18 @@
 LOCAL_PATH := $(call my-dir)
 ifeq ($(TARGET_PRODUCT),roc_os_release_candidate)
+# ProvisionReceiver checks the actual signed APK. Independent builds use their
+# own keys, so a fixed production digest would prevent keyboard setup.
+include $(CLEAR_VARS)
+LOCAL_MODULE := ROCLeanbackChecksum
+LOCAL_MODULE_CLASS := ETC
+LOCAL_MODULE_TAGS := optional
+LOCAL_MODULE_STEM := leanback.sha256
+LOCAL_MODULE_PATH := $(TARGET_OUT_ETC)/rgsp
+include $(BUILD_SYSTEM)/base_rules.mk
+$(LOCAL_BUILT_MODULE): $(TARGET_OUT_APPS)/LeanbackIME/LeanbackIME.apk
+	@mkdir -p $(dir $@)
+	@digest="$$(sha256sum < "$<")" && printf '%s\n' "$${digest%% *}" > "$@"
+
 # This parent Makefile owns discovery of the existing launcher child too.
 roc_candidate_modules_path := $(LOCAL_PATH)
 include $(roc_candidate_modules_path)/Launcher/Android.mk

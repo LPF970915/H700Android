@@ -5,28 +5,34 @@ import argparse
 import gzip
 import hashlib
 import sys
-from common import REPO, inside, load, regular, require_hash, run, sparse_write, write_json
+from boot_sources import BootSources
+from common import (REPO, inside, load, regular, require_hash, require_manifest_binding,
+                    run, sha, sparse_write, write_json)
 sys.path.insert(0, str(REPO / 'tools'))
 from android_bootimg import read_header, component_offsets
 from patch_ramdisk import parse
 
 
-def verify_boot_sources(output, spec):
+def verify_boot_sources(output, spec, sources=None):
+    sources = sources or BootSources()
     boot = output / 'boot.raw'
-    with (output / 'prefix.raw').open('rb') as stream:
+    with regular(output / 'prefix.raw').open('rb') as stream:
         stream.seek(spec['boot']['offset'])
         body = stream.read(spec['boot']['bytes'])
-    boot.write_bytes(body)
+    if len(body) != spec['boot']['bytes']:
+        raise ValueError('Incomplete boot partition')
+    with boot.open('xb') as dest:
+        dest.write(body)
     _, header = read_header(boot)
     offsets = component_offsets(header)
-    entries = {e['name']: e for e in parse(gzip.decompress(body[offsets['ramdisk']:offsets['ramdisk']+header['ramdisk_size']]))}
-    for item in load('boot-sources.json')['files']:
-        require_hash(inside(REPO, item['repository_path']), item['sha256'])
-        if hashlib.sha256(entries[item['archive_name']]['data']).hexdigest() != item['sha256']:
-            raise ValueError('Boot script differs from published source: ' + item['archive_name'])
+    start = offsets['ramdisk']
+    entries = parse(gzip.decompress(body[start:start+header['ramdisk_size']]))
+    sources.verify(entries, final=False)
 
 
 def extract(image, output):
+    sources = BootSources()
+    manifest_sha = sha(regular(REPO / 'build-support/public/source-manifest.json'))
     spec = load('external-inputs.json')['reference_image']
     image = require_hash(image, spec['sha256'])
     if image.stat().st_size != spec['bytes']:
@@ -66,7 +72,8 @@ def extract(image, output):
     finally:
         for stream in streams.values():
             stream.close()
-    verify_boot_sources(output, spec)
+    verify_boot_sources(output, spec, sources)
+    require_hash(REPO / 'build-support/public/source-manifest.json', manifest_sha)
     manifest = load('source-manifest.json')
     extracted = {}
     for entry in manifest['files']:
@@ -83,9 +90,13 @@ def extract(image, output):
         destination.chmod(entry['mode'])
         extracted[entry['path']] = entry['sha256']
     # No userdata range is extracted, including the original workstation authorization.
-    write_json(output / 'extraction.json', {'passed': True, 'image_sha256': spec['sha256'],
+    receipt = {'passed': True, 'image_sha256': spec['sha256'],
+               'source_manifest_sha256': manifest_sha, **sources.binding(),
                'raw_sha256': raw_hash.hexdigest(), 'files': extracted,
-               'userdata_extracted': False, 'physical_device_accessed': False})
+               'userdata_extracted': False, 'physical_device_accessed': False}
+    require_manifest_binding(receipt)
+    BootSources().require_receipt(receipt)
+    write_json(output / 'extraction.json', receipt)
     print(f'EXTRACTED {len(extracted)} files; no userdata or host authorization copied', flush=True)
 
 

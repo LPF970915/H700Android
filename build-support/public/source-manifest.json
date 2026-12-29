@@ -2,7 +2,7 @@
   "schema": 1,
   "base_source_md5": "c5dd785ecd45ca9a2b9c53b1092ee6ec",
   "source_target": "roc_os_release_candidate-user",
-  "scope": "ROC OS 0.0.4 Android userspace overlay with the H700 gamepad mapping, offline Chinese IME, digital L2/R2 axes, gamepad checker and Navigation18. Main additionally includes H700 WPA2 transition handling and first-boot desktop, navigation and network defaults. Official five-panel boot selection is applied in the separate card packaging stage.",
+  "scope": "ROC OS 0.0.4 Android userspace overlay with the H700 gamepad mapping, offline Chinese IME, digital L2/R2 axes, gamepad checker and Navigation18. Main additionally includes H700 WPA2 transition handling, retryable first-boot defaults, AT4K HOME at the end of Provision and unlocked MTP, per-function USB IDs and the RG28XX display orientation rule. Model selection and native framebuffer dimensions require separate boot assets.",
   "files": [
     {
       "path": "build/make/core/build_id.mk",
@@ -616,8 +616,8 @@
     },
     {
       "path": "device/roc/rgsp/h700_rgsp.mk",
-      "bytes": 9985,
-      "sha256": "24b9b02dead1ee55681e3aa672cbef0e5ce53e6ba516ea5bd6c54a336d7a3979",
+      "bytes": 10059,
+      "sha256": "bcc2fce893661abd542fe7e07dbccc46526bfd190c43c94724adf4dc4fa1ec5b",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -1804,8 +1804,8 @@
     },
     {
       "path": "device/roc/roc_os_release_candidate/Android.mk",
-      "bytes": 731,
-      "sha256": "41040fd248a4a9d460f2349f37b4be156559285d1d073a377dfedcedacd46f47",
+      "bytes": 1279,
+      "sha256": "65f4746221032deeb99f9974a60c20877616dda51847d3a4a55479ac6d56b20f",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -1820,28 +1820,6 @@
       "input": {
         "kind": "repository",
         "path": "android/h700-android10/device/roc/roc_os_release_candidate/AndroidProducts.mk"
-      }
-    },
-    {
-      "path": "device/roc/roc_os_release_candidate/Launcher/AT4K.apk",
-      "bytes": 12292595,
-      "sha256": "a8ebfceb70ae4c54946df415b8f6fdbbf8755700184aad318eb11846f23ef7cb",
-      "mode": 420,
-      "input": {
-        "kind": "image",
-        "partition": "system",
-        "path": "/system/priv-app/ROCReleaseLauncher/AT4K.apk"
-      },
-      "original_local_sha256": "93041269d215dd450f4b559cb4fe57337267753d6ff7444ca142e17d07d997cf"
-    },
-    {
-      "path": "device/roc/roc_os_release_candidate/Launcher/Android.mk",
-      "bytes": 462,
-      "sha256": "189938bd99d85ee8248383412b836cc09c5d67ce3227741fe84705e7c5f7b4c3",
-      "mode": 420,
-      "input": {
-        "kind": "repository",
-        "path": "android/h700-android10/device/roc/roc_os_release_candidate/Launcher/Android.mk"
       }
     },
     {
@@ -1875,6 +1853,28 @@
       }
     },
     {
+      "path": "device/roc/roc_os_release_candidate/Launcher/AT4K.apk",
+      "bytes": 12292595,
+      "sha256": "a8ebfceb70ae4c54946df415b8f6fdbbf8755700184aad318eb11846f23ef7cb",
+      "mode": 420,
+      "input": {
+        "kind": "image",
+        "partition": "system",
+        "path": "/system/priv-app/ROCReleaseLauncher/AT4K.apk"
+      },
+      "original_local_sha256": "93041269d215dd450f4b559cb4fe57337267753d6ff7444ca142e17d07d997cf"
+    },
+    {
+      "path": "device/roc/roc_os_release_candidate/Launcher/Android.mk",
+      "bytes": 462,
+      "sha256": "189938bd99d85ee8248383412b836cc09c5d67ce3227741fe84705e7c5f7b4c3",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "android/h700-android10/device/roc/roc_os_release_candidate/Launcher/Android.mk"
+      }
+    },
+    {
       "path": "device/roc/roc_os_release_candidate/Lid/Android.mk",
       "bytes": 364,
       "sha256": "42e43c6b7527db40cf04d0eee3380c8cfb30a72b1e84546e5e9c40b51f281b60",
@@ -1886,12 +1886,12 @@
     },
     {
       "path": "device/roc/roc_os_release_candidate/Lid/AndroidManifest.xml",
-      "bytes": 870,
-      "sha256": "8aa6a7f13425a10e5ac5d8d87a625bc8d5f7fc2b630a0abee7cd4f434567b2ad",
+      "bytes": 883,
+      "sha256": "0f5f0b0e3c5d159d28b094b1ef6e9905b708a78ceda4c90a3d08904a9c1b56b3",
       "mode": 420,
       "input": {
         "kind": "repository",
-        "path": "android/h700-android10/device/roc/roc_os_release_candidate/Lid/AndroidManifest.xml"
+        "path": "build-support/public/overlay/device/roc/roc_os_release_candidate/Lid/AndroidManifest.xml"
       }
     },
     {
@@ -1905,13 +1905,23 @@
       }
     },
     {
-      "path": "device/roc/roc_os_release_candidate/Lid/src/com/roc/rgsp/lid/LidService.java",
-      "bytes": 8379,
-      "sha256": "dc5066a366bb676d45acd64fbcfd76b7eb48e20680fac8c78d62d85fce99fe2e",
+      "path": "device/roc/roc_os_release_candidate/Lid/src/com/roc/rgsp/lid/LidProfile.java",
+      "bytes": 781,
+      "sha256": "c4a0f7ab46e29c736baf12453f7747c0fbd505ad51ad1c8fb6106ee0084d46c6",
       "mode": 420,
       "input": {
         "kind": "repository",
-        "path": "android/h700-android10/device/roc/roc_os_release_candidate/Lid/src/com/roc/rgsp/lid/LidService.java"
+        "path": "tools/boot_selector/twelve_model/lid/LidProfile.java"
+      }
+    },
+    {
+      "path": "device/roc/roc_os_release_candidate/Lid/src/com/roc/rgsp/lid/LidService.java",
+      "bytes": 8444,
+      "sha256": "95c92a38120f275d23ceb724ea9bc3c1407afeca4a71dd2a73a130e9b8fadad6",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/device/roc/roc_os_release_candidate/Lid/src/com/roc/rgsp/lid/LidService.java"
       }
     },
     {
@@ -1946,8 +1956,8 @@
     },
     {
       "path": "device/roc/roc_os_release_candidate/Provisioning/AndroidManifest.xml",
-      "bytes": 1065,
-      "sha256": "73d3ee7a70f9426efb2e15376510d92ba72cceb0041b232ec5d3db501d728c3b",
+      "bytes": 1126,
+      "sha256": "412bb81aa8b88c897c0490dd743f26379dac2638bbd0edb72fd1450be9a01a96",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -1966,8 +1976,8 @@
     },
     {
       "path": "device/roc/roc_os_release_candidate/Provisioning/src/com/roc/os/provisioning/ProvisionReceiver.java",
-      "bytes": 11971,
-      "sha256": "b9bd5c0171d458ac9c83046555c668422375e881f64438b591083099cd50d0b9",
+      "bytes": 13394,
+      "sha256": "63bf516d67d423040fa52d869ad366b2e681a44c47fbbb09dd81652b2d5d70dc",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -2066,8 +2076,8 @@
     },
     {
       "path": "device/roc/roc_os_release_candidate/configs/h700-usb-configfs.rc",
-      "bytes": 1919,
-      "sha256": "8523d9b7ca0d1c9cbdc6f6fec0b1f2303edce325bc69ebe52bb3b4e7fc9cb7de",
+      "bytes": 1761,
+      "sha256": "c34c22b23c41ac9b58516383edf4e00de50e04a33c29afd55e16b728a84150a3",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -2075,13 +2085,13 @@
       }
     },
     {
-      "path": "device/roc/roc_os_release_candidate/configs/leanback.sha256",
-      "bytes": 65,
-      "sha256": "0cdf31cc41a021535620c5809f3cb8da43eda7e133567721afba7079276345ec",
+      "path": "device/roc/roc_os_release_candidate/configs/privapp-permissions-roc-setup.xml",
+      "bytes": 366,
+      "sha256": "478fc7a33f1d10f872d1ae2a42e8f089831c7db7c47a4464f37b4bf02af19db6",
       "mode": 420,
       "input": {
         "kind": "repository",
-        "path": "android/h700-android10/device/roc/roc_os_release_candidate/configs/leanback.sha256"
+        "path": "android/h700-android10/device/roc/roc_os_release_candidate/configs/privapp-permissions-roc-setup.xml"
       }
     },
     {
@@ -2122,6 +2132,16 @@
       "input": {
         "kind": "repository",
         "path": "android/h700-android10/device/roc/roc_os_release_candidate/configs/roc-audio-interface.rc"
+      }
+    },
+    {
+      "path": "device/roc/roc_os_release_candidate/configs/roc-model-display.rc",
+      "bytes": 342,
+      "sha256": "9665b2d8a0c9a17b7344662566f08336920d3386aa39a40c27795b726a8799d9",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "android/h700-android10/device/roc/roc_os_release_candidate/configs/roc-model-display.rc"
       }
     },
     {
@@ -2186,8 +2206,8 @@
     },
     {
       "path": "device/roc/roc_os_release_candidate/release_properties.mk",
-      "bytes": 1229,
-      "sha256": "66de0dc922d80100f610c00bd30affbdbd4b0df82a62194f1254ab81a838c973",
+      "bytes": 1390,
+      "sha256": "b34817e4d00840f4b8d5616610b02215b1b4cec362b4485e3691ff119dce6af6",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -2196,8 +2216,8 @@
     },
     {
       "path": "device/roc/roc_os_release_candidate/roc_os_release_candidate.mk",
-      "bytes": 5912,
-      "sha256": "3819eb6688987995c0ed3caf2a3b1645a2bdff331f0dff2ddf738d48d9c4f26f",
+      "bytes": 6083,
+      "sha256": "5576dd4f21343c36ef7a9c6e54c5a38a3c097ff23ecbdcc71b594cd623fead24",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -14675,6 +14695,16 @@
       }
     },
     {
+      "path": "external/wpa_supplicant_8/wpa_supplicant/Android.mk",
+      "bytes": 38819,
+      "sha256": "5b384b115f5be997dfde37e2fb62c1d7f7f301b092ecd97555f217a74f6ca648",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/external/wpa_supplicant_8/wpa_supplicant/Android.mk"
+      }
+    },
+    {
       "path": "frameworks/base/core/java/android/view/ViewRootImpl.java",
       "bytes": 411083,
       "sha256": "e8110bc34ac032346b2da3fb625799420a72b278cc9e58e7d4b2aadf2b2044b3",
@@ -14802,6 +14832,16 @@
       "input": {
         "kind": "repository",
         "path": "android/h700-android10/snapshots/v5i-native35-20261028/frameworks/opt/net/wifi/service/java/com/android/server/wifi/ClientModeImpl.java"
+      }
+    },
+    {
+      "path": "frameworks/opt/net/wifi/service/java/com/android/server/wifi/util/InformationElementUtil.java",
+      "bytes": 44491,
+      "sha256": "f6e0a1720e285384fc0fb0a8e4718232f4e37870c7080ffb6a839e6d36be9a7e",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/frameworks/opt/net/wifi/service/java/com/android/server/wifi/util/InformationElementUtil.java"
       }
     },
     {
@@ -14955,6 +14995,16 @@
       }
     },
     {
+      "path": "packages/apps/PermissionController/src/com/android/packageinstaller/role/model/HomeRoleBehavior.java",
+      "bytes": 8232,
+      "sha256": "98be0839c3ac7565c11b1d7c62656a746c4034380f00bb49c98b7092434a3105",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/packages/apps/PermissionController/src/com/android/packageinstaller/role/model/HomeRoleBehavior.java"
+      }
+    },
+    {
       "path": "packages/apps/PermissionController/src/com/android/packageinstaller/role/ui/DefaultAppActivity.java",
       "bytes": 4270,
       "sha256": "d7d8fde35a5cc303b6d95c7c478ae2f0976777c3a49b4ba53aa948b9e4afa682",
@@ -14982,6 +15032,26 @@
       "input": {
         "kind": "repository",
         "path": "android/h700-android10/snapshots/v5i-native35-20261028/packages/apps/PermissionController/src/com/android/packageinstaller/role/ui/handheld/SettingsFragment.java"
+      }
+    },
+    {
+      "path": "packages/apps/Provision/AndroidManifest.xml",
+      "bytes": 1636,
+      "sha256": "e7e4277c2aae418be66e26139d0a67161e4aed140290b5137509c297381a4134",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/packages/apps/Provision/AndroidManifest.xml"
+      }
+    },
+    {
+      "path": "packages/apps/Provision/src/com/android/provision/DefaultActivity.java",
+      "bytes": 3892,
+      "sha256": "f2eaab5a93142667c302f237d6188dc5a39a752ee9b7ea8fa7f621f83b456c58",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/packages/apps/Provision/src/com/android/provision/DefaultActivity.java"
       }
     },
     {
@@ -17506,8 +17576,8 @@
     },
     {
       "path": "packages/inputmethods/LeanbackIME/src/com/android/inputmethod/leanback/LeanbackKeyboardContainer.java",
-      "bytes": 60867,
-      "sha256": "0acae87ad81a5c9c793e139e1a80acf44ff886e6729e5eb8d2ba586436981ae7",
+      "bytes": 62868,
+      "sha256": "d85ca88b192117dfcba1e3f4e9c9f104673b82fd7e9c5b831602f7f66064d8b2",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -17576,8 +17646,8 @@
     },
     {
       "path": "packages/inputmethods/LeanbackIME/src/com/android/inputmethod/leanback/service/LeanbackImeService.java",
-      "bytes": 21781,
-      "sha256": "7e6c23413d8ac6241131b882dbdf87929ab71e9e05f08695a99a19bf078c242f",
+      "bytes": 23766,
+      "sha256": "26577a74d840741ca5b59ffb775d473b37c71481f5072002753508dec08fd7f2",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -17655,6 +17725,16 @@
       }
     },
     {
+      "path": "system/core/rootdir/init.usb.configfs.rc",
+      "bytes": 7987,
+      "sha256": "4f30e5c45395ff92d0a3a3875130460310975d92e2ec9f096b47f8952ea0d631",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/system/core/rootdir/init.usb.configfs.rc"
+      }
+    },
+    {
       "path": "system/vold/model/Disk.cpp",
       "bytes": 22603,
       "sha256": "334a59b13051b485a115660e71c4d6196d105a0986cadabf0577fede0727cf16",
@@ -17672,36 +17752,6 @@
       "input": {
         "kind": "repository",
         "path": "android/h700-android10/snapshots/v5i-native35-20261028/system/vold/model/PublicVolume.cpp"
-      }
-    },
-    {
-      "path": "external/wpa_supplicant_8/wpa_supplicant/Android.mk",
-      "bytes": 38819,
-      "sha256": "5b384b115f5be997dfde37e2fb62c1d7f7f301b092ecd97555f217a74f6ca648",
-      "mode": 420,
-      "input": {
-        "kind": "repository",
-        "path": "build-support/public/overlay/external/wpa_supplicant_8/wpa_supplicant/Android.mk"
-      }
-    },
-    {
-      "path": "frameworks/opt/net/wifi/service/java/com/android/server/wifi/util/InformationElementUtil.java",
-      "bytes": 44167,
-      "sha256": "422485002e5152781e377e2d3a41b59b43baf92e830cf270f2d0845b6715656d",
-      "mode": 420,
-      "input": {
-        "kind": "repository",
-        "path": "build-support/public/overlay/frameworks/opt/net/wifi/service/java/com/android/server/wifi/util/InformationElementUtil.java"
-      }
-    },
-    {
-      "path": "packages/apps/PermissionController/src/com/android/packageinstaller/role/model/HomeRoleBehavior.java",
-      "bytes": 8232,
-      "sha256": "98be0839c3ac7565c11b1d7c62656a746c4034380f00bb49c98b7092434a3105",
-      "mode": 420,
-      "input": {
-        "kind": "repository",
-        "path": "build-support/public/overlay/packages/apps/PermissionController/src/com/android/packageinstaller/role/model/HomeRoleBehavior.java"
       }
     }
   ],
@@ -17723,10 +17773,10 @@
     "unmodified upstream source bodies"
   ],
   "statistics": {
-    "files": 1769,
-    "new_payload_bytes": 3438584,
+    "files": 1774,
+    "new_payload_bytes": 3466690,
     "input_kinds": {
-      "repository": 636,
+      "repository": 641,
       "image": 8,
       "source": 1125
     }

@@ -14,7 +14,9 @@ PRODUCT_COPY_FILES := \
     device/roc/roc_os_release_candidate/configs/rgsp_fix63_graphics.rc:system/etc/init/rgsp_fix63_graphics.rc \
     device/roc/rgsp/prebuilts/local/mali_kbase.ko:vendor/modules/mali_kbase.ko \
     device/roc/roc_os_release_candidate/configs/roc-source64-startup.rc:system/etc/init/roc-source64-startup.rc \
+    device/roc/roc_os_release_candidate/configs/roc-model-display.rc:system/etc/init/roc-model-display.rc \
     device/roc/roc_os_release_candidate/configs/h700-usb-configfs.rc:system/etc/init/h700-usb-configfs.rc \
+    device/roc/roc_os_release_candidate/configs/privapp-permissions-roc-setup.xml:system/etc/permissions/privapp-permissions-roc-setup.xml \
     device/roc/roc_os_release_candidate/configs/roc-audio-interface.rc:vendor/etc/init/roc-audio-interface.rc \
     device/roc/roc_os_release_candidate/configs/roc-user-build.txt:system/etc/roc-user-build.txt \
     device/roc/roc_os_release_candidate/configs/retired-service.rc:system/etc/init/h700-network-validation-defaults.rc \

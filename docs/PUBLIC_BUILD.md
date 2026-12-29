@@ -8,7 +8,7 @@
 
 ## 资料完整性与剩余工作（2026-11-13）
 
-目前按输入清单、原始源码差异和实际镜像核对，**未发现还须补传的必要文件**。构建者需要当前 Git 仓库、H616 分享中的 `android.tar.gz`、H700 分享中的指定 0.0.1 镜像，以及自己的 Linux 构建环境和签名身份。大型文件继续使用网盘，无须把几十 GB 源码或镜像加入 Git。
+这是 11 月 13 日的历史盘点。下方步骤需要包含对应清单、覆盖层和工具的同一版源码，还需要 H616 分享中的 `android.tar.gz`、H700 分享中的指定 0.0.1 镜像、Linux 构建环境和自己的签名身份。请先按第 3 节确认检出版本。12 月 29 日的源码检查点补齐了旧提交 `389f2bc` 缺少的输入。RC1 镜像未发布，社区构建不依赖该镜像。
 
 已经通过的是输入准备、工具测试和使用已有参考 system/vendor 的整卡组装读回。下一步验收是：
 
@@ -22,6 +22,12 @@
 11 月 14 日公开源码加入 Navigation17、时间默认资源覆盖及 0.0.2 版本标识，当时清单含 1,757 个目标。该版输入核对范围见 [validation-20261114.json](../build-support/public/validation-20261114.json)。
 
 11 月 15 日进一步加入 Navigation18 和 ViewRoot 导航恢复保护，当前清单有 1,759 个目标、626 个仓库输入。当前公共导航回归、输入闭合和 11 项公共工具测试通过，见 [validation-20261115.json](../build-support/public/validation-20261115.json)。真实增量生产构建已完成 framework、双 ABI ART 和完整依赖 preopt，并合入共用 Test6；整卡封装、独立镜像验收及 Windows 哈希核对通过，实机尚未验收。详见 [导航恢复修复](ROC_OS_NAVIGATION_RESUME_FIX_20261115.md)及 [Test6 说明](ROC_OS_H700_MANUAL_SELECTOR_TEST6_20261115.md)。外部启动资产继续固定为指定 0.0.1 输入；独立环境完整重编与该自编镜像的实机验收仍待完成。
+
+## 当前主线与历史发行包
+
+2026-12-29 更新。启动清单已升级到第二版。更新前生成的提取、准备和编译收据缺少启动清单与外部输入清单的摘要。请保留旧目录，另选新的工作目录、解压树和输出路径，按本页第 3 节起重新操作。已有签名身份可以继续使用。检查本地 RC1、离线恢复源码和区分不同构建所需材料，见[第一阶段手册](H700_STAGE1_RECOVERY_20261229.md)。
+
+主线自编版本显示 `0.0.4-community`。Ubuntu 构建时请使用本次检出的清单和覆盖层，避免混用不同版本的文件。当前清单已加入 USB 功能切换和按机型设置屏幕方向的规则，启动资产仍取自固定 0.0.1。RG28XX 独立试屏需要额外的启动链调整。各项验证范围见[构建状态](PUBLIC_BUILD_STATUS.md)。
 
 ## 0.0.4 覆盖层（2026-11-22）
 
@@ -63,13 +69,18 @@ sudo apt install build-essential gcc-multilib g++-multilib bc bison flex gperf l
 
 Python 需 3.11+。Android JDK、交叉编译器和旧 Python 工具优先使用基础源码包自带版本；不要求把 Android 10 改成当前系统 JDK。RenderScript 旧主机 Clang 需要真正的 `libncurses.so.5` / `libtinfo.so.5`，脚本会从已校验的 GCC sysroot 复制到独立兼容目录，不将 ABI6 软链冒充 ABI5。
 
+基础树里的 `build/envsetup.sh` 可以相对链接到 `make/envsetup.sh`，上述两份 GCC 库可以在指定目录内分别链接到 `libncurses.so.5.9`、`libtinfo.so.5.9`。准备工具仅对[这三个指定输入](../tools/public_build/common.py)识别原始链接，拒绝改向、嵌套链接和越界。也可使用相同内容的普通文件。库文件按清单校验，环境脚本的实际内容会在准备时记录并在构建检查时复核。
+
 源码树已有记录约 48.4GB 普通文件载荷，此外还需保存下载包、编译输出和整卡打包文件。每个整卡 raw 逻辑长度约 32.43GB；应使用支持稀疏文件的文件系统，不能用旧脚本的空闲空间阈值推断完整构建只需要 40GB。
 
 ## 3. 克隆与解压
 
+使用 Git 时，克隆主分支后先核对必需源码与当前提交。检查通过会显示 `COMMITTED_INPUTS_OK`。使用维护者保留的本地快照时，先按[恢复手册](H700_STAGE1_RECOVERY_20261229.md)解包到新目录，进入该目录后执行 `python3 -IBS tools/recovery/check_sources.py`，通过后从 `REPO=$(pwd)` 继续。两种方式都应在下载和解压前解决缺项。
+
 ```sh
-git clone https://github.com/LPF970915/H700Android.git
-cd H700Android
+git clone --branch main https://github.com/LPF970915/H700Android.git || exit 1
+cd H700Android || exit 1
+python3 -IBS tools/recovery/check_sources.py --require-committed || exit 1
 REPO=$(pwd)
 WORK="$HOME/roc-community-work"
 mkdir -p "$WORK"
@@ -106,6 +117,17 @@ python3 "$REPO/tools/public_build/keys.py" --output "$KEYS"
 
 提取器校验完整 gzip/raw 身份及分区哈希，从普通镜像文件提取必要驱动、固件、壁纸和 AT4K。它不访问物理磁盘，不提取 userdata。原镜像中的工作站 ADB 授权不会带到新镜像。
 
+[启动清单](../build-support/public/boot-sources.json)中的 `archive_sha256` 用于检查 0.0.1 ramdisk 内的原件。只有 `grow/grow-userdata.sh` 另列 `replacement_sha256`，用于核对仓库的新版脚本和打包后读回的脚本。另三项脚本保留原字节。旧哈希和新哈希都有明确用途，不能互换。
+
+如要独立复核这条路径，可在 Linux 上运行[可选集成测试](../tools/public_build/test_reference_image.py)。测试在临时目录内完成真实提取、引导前缀替换和回读。指定原始 BSP 后还会复制必要文件，在副本上检查全部覆盖目标。测试使用临时签名身份和参考包中的三个辅助程序，不读取正式密钥，不编译 Android。需要足够的临时磁盘空间，运行这项测试无需提前生成正式构建输入。
+
+```sh
+sudo -v
+bash "$REPO/tools/public_build/run-limited.sh" env \
+  H700_TEST_REFERENCE_IMAGE="$REFERENCE_IMAGE" H700_TEST_BSP_ROOT="$SOURCE" \
+  python3 -IB "$REPO/tools/public_build/test_reference_image.py" -v
+```
+
 五组签名为 `releasekey / platform / shared / media / networkstack`，每组有 `.pk8` 和 `.x509.pem`。私钥保留在仓库和源码树外，妥善备份。此流程不需要、也不分发项目官方私钥。
 
 ## 5. 应用最终修改层
@@ -123,18 +145,24 @@ python3 "$REPO/tools/public_build/prepare.py" \
 
 替换的原文件保存在新源码树 `.roc-public/before/`；签名只创建指向外部目录的链接。准备成功后保留该树和输出用于增量构建，不再次运行首次准备步骤。
 
-仓库更新到不同的 `source-manifest.json` 后，需从相同基础包另行解压并准备一棵源码树，使用单独输出目录。构建入口和成功收据生成器会核对当前清单哈希，并逐项复核已准备目标的 SHA256、大小和权限；旧准备目录、旧构建收据或手改目标文件会被拒绝。此校验范围是清单中的目标文件，不是上游整树或编译器审计。
+提取、准备、构建和打包收据依次绑定 `source-manifest.json`、`boot-sources.json` 和 `external-inputs.json` 三份清单。任一清单变化后，都要重新提取，另行解压并准备一棵源码树，使用单独输出目录。构建入口和成功收据生成器逐项复核已准备目标的 SHA256、大小和权限。校验范围限于列出的目标文件和指定输入。
 
 可先单独检查 Git 内输入和复制配方：
 
 ```sh
 python3 "$REPO/tools/public_build/validate_manifest.py"
-python3 "$REPO/tools/public_build/test_public_build.py"
+python3 -B -m unittest discover -s "$REPO/tools/public_build"
+python3 -IBS "$REPO/tools/recovery/check_sources.py"
+
+# 可选。在未改动的 Linux BSP 上复核复制来源和基础摘要，不需要密钥。
+python3 -IBS "$REPO/tools/recovery/check_sources.py" --bsp "$SOURCE"
 ```
 
 该检查不读取完整基础源码和参考镜像载荷，不能代替后续准备、编译和实机验证。0.0.4 版本、Navigation18、ViewRoot 导航保护和时间默认配置来自当前源码覆盖层；外部启动资产继续固定为 0.0.1 输入，避免让新输出成为自身构建前提。
 
 ## 6. 编译 Android 分区
+
+当前清单使用自签的 LeanbackIME。构建模块 `ROCLeanbackChecksum` 在安装 `LeanbackIME.apk` 后生成 `system/etc/rgsp/leanback.sha256`。构建记录绑定 APK 的 SHA-256，打包还会从实际 `system.img` 读回两者并比对。旧清单的构建记录不能直接复用。若同一秒内替换文件导致旧版 Ninja 漏掉时间戳变化，检查会拒绝打包。请确认使用同一套源码与签名，并用单独的新输出目录重建。不要把官方校验值手工复制到自签系统里。
 
 ```sh
 sudo -v
@@ -167,8 +195,16 @@ bash "$REPO/tools/public_build/run-limited.sh" \
 
 打包器展开新编译的 system/vendor，检查文件系统与 user/认证 ADB 属性，从新 system 更新三项静态扩容工具，保留已知 H700 kernel/DTB，重新创建空 userdata，再组装 GPT 整卡文件。分区写入读回和完整 gzip 解压哈希通过后才写入 `result.json`。
 
-打包前再次核对成功构建收据绑定的当前清单与三个分区哈希；最终 `result.json` 保留源码清单和构建收据的 SHA256，便于追溯本次输出。
+打包前再次核对成功构建收据绑定的三份清单与三个分区哈希。最终 `result.json` 保留三份清单、构建收据、原始扩容脚本和最终扩容脚本各自的 SHA256。
 
 输出为 `ROC_OS_ARM64_community.img.gz`，**不是官方签名 0.0.1 的逐字节复刻**。它不会导入已有个人数据或预授权 ADB 主机；首次 ADB 连接需在设备界面授权。打包器只写新目录中的普通文件，不自动烧录。
+
+构建收据和打包器分别核对摇杆模块。公共流程使用 0.0.1 的早期开机脚本，须配合该版的 RG34XX SP 模块。0.0.4 的十二款机型脚本与模块属于另一套组合，单独替换其中一个会被拒绝。旧收据缺少校验字段时需重新生成构建收据，不要手填哈希。
+
+可单独核对本地普通文件，支持标准布局的 `.img` 或 `.img.gz`。需要 Linux 上的 `debugfs` 和可写的临时目录。检查仅读到 vendor 分区末尾，核对调用行、脚本、模块和旧服务禁用状态。它不执行镜像中的程序，也不验证完整下载或物理摇杆。
+
+```sh
+python3 "$REPO/tools/public_build/check_axes.py" "$WORK/community-card-v1/ROC_OS_ARM64_community.img.gz"
+```
 
 自编成功不证明其他 H700 型号的显示、电源或 USB 已兼容。实际烧录应按适用机型使用独立测试 TF1 并核对目标卡；现有 Wi-Fi、合盖唤醒、USB 恢复、焦点问题和面板边界不会因重新签名自动解决。

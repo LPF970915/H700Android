@@ -1,0 +1,5 @@
+# The 2025 model shares some panel settings with the Plus. It must not
+# inherit the Plus radio. Both SystemConfig and libvintf read the SKU.
+on early-init && property:ro.boot.roc_model=rg35xxplus
+    setprop ro.boot.product.hardware.sku roc_rg35xxplus
+    setprop ro.bt.bdaddr_path /sys/class/addr_mgt/addr_bt

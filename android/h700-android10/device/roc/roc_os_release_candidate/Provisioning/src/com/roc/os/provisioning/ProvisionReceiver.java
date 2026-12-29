@@ -8,8 +8,10 @@ import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.hardware.usb.UsbManager;
 import android.os.Build;
 import android.os.Process;
+import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.provider.Settings;
@@ -66,15 +68,16 @@ public final class ProvisionReceiver extends BroadcastReceiver {
   RoleManager roles=c.getSystemService(RoleManager.class);if(roles==null)throw new IllegalStateException("RoleManager unavailable");
   List<String> holders=roles.getRoleHoldersAsUser(RoleManager.ROLE_HOME,UserHandle.SYSTEM);
   if(!holders.isEmpty()&&!holders.contains(HOME))return;
-  c.getPackageManager().getApplicationInfo(HOME,0);
+  ApplicationInfo bundled=c.getPackageManager().getApplicationInfo(HOME,0);
+  if((bundled.flags&ApplicationInfo.FLAG_SYSTEM)==0||!bundled.enabled)throw new IllegalStateException("Bundled HOME unavailable");
   if(holders.isEmpty()) {
    CountDownLatch done=new CountDownLatch(1);AtomicBoolean success=new AtomicBoolean();
    roles.addRoleHolderAsUser(RoleManager.ROLE_HOME,HOME,0,UserHandle.SYSTEM,c.getMainExecutor(),ok->{success.set(ok);done.countDown();});
-   if(!done.await(12,TimeUnit.SECONDS)||!success.get())throw new IllegalStateException("HOME role assignment failed");
+   if(!done.await(5,TimeUnit.SECONDS)||!success.get())throw new IllegalStateException("HOME role assignment failed");
   }
   Intent i=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
   ResolveInfo resolved=c.getPackageManager().resolveActivity(i,PackageManager.MATCH_DEFAULT_ONLY);
-  if(resolved==null||!HOME.equals(resolved.activityInfo.packageName))throw new IllegalStateException("HOME resolution mismatch");
+  if(resolved==null||resolved.activityInfo==null||!HOME.equals(resolved.activityInfo.packageName))throw new IllegalStateException("HOME resolution mismatch");
  }
  private static void networkDefaults(Context c) {
   String[][] defaults={{"captive_portal_https_url","https://connectivitycheck.platform.hicloud.com/generate_204"},
@@ -86,12 +89,11 @@ public final class ProvisionReceiver extends BroadcastReceiver {
    if(old==null||old.isEmpty())global(c,item[0],item[1]);
   }
  }
- private static void launcherEntries(Context c,SharedPreferences state)throws Exception {
-  if(state.getBoolean("minimal_desktop_v1",false))return;
+ private static void launcherEntries(Context c)throws Exception {
   PackageManager pm=c.getPackageManager();
   Intent homeIntent=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
   ResolveInfo currentHome=pm.resolveActivity(homeIntent,PackageManager.MATCH_DEFAULT_ONLY);
-  boolean at4kIsHome=currentHome!=null&&HOME.equals(currentHome.activityInfo.packageName);
+  boolean at4kIsHome=currentHome!=null&&currentHome.activityInfo!=null&&HOME.equals(currentHome.activityInfo.packageName);
   for(String entry:ProvisionPolicy.hiddenLauncherEntries()) {
    ComponentName component=ComponentName.unflattenFromString(entry);
    if(component==null||HOME.equals(component.getPackageName()))throw new SecurityException("Invalid hidden entry");
@@ -101,7 +103,6 @@ public final class ProvisionReceiver extends BroadcastReceiver {
    pm.setComponentEnabledSetting(component,PackageManager.COMPONENT_ENABLED_STATE_DISABLED,PackageManager.DONT_KILL_APP);
    if(pm.getComponentEnabledSetting(component)!=PackageManager.COMPONENT_ENABLED_STATE_DISABLED)throw new IllegalStateException("Launcher entry state not retained: "+entry);
   }
-  if(!state.edit().putBoolean("minimal_desktop_v1",true).commit())throw new IllegalStateException("Desktop state not committed");
  }
  private static void publishWallpapers(Context c)throws Exception {
   File[] originals=new File("/system/media/wallpapers").listFiles();
@@ -145,35 +146,71 @@ public final class ProvisionReceiver extends BroadcastReceiver {
    } finally {if(!committed)c.getContentResolver().delete(created,null,null);}
   }
  }
- private static void configure(Context c)throws Exception {
-  SharedPreferences state=c.getSharedPreferences("roc_defaults_v1",Context.MODE_PRIVATE);
-  try {networkDefaults(c);} catch(RuntimeException e){Log.w(TAG,"Network defaults deferred until next boot",e);}
-  // Only an explicit, verified predecessor migration may suppress fresh setup.
-  boolean fresh=ProvisionPolicy.fresh(state.getBoolean("complete",false),Settings.Global.getInt(c.getContentResolver(),"roc_factory_legacy_complete",0)==1);
-  if(fresh) {
-   // The desktop and controller navigation are needed even if keyboard setup
-   // must retry. Mark each completed action before moving on to other setup.
-   if(!state.getBoolean("navigation_default_v1",false)) {
-    c.getPackageManager().getServiceInfo(ComponentName.unflattenFromString(NAV),0);
-    secure(c,Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,ProvisionPolicy.addComponent(Settings.Secure.getString(c.getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),NAV));
-    secure(c,Settings.Secure.ACCESSIBILITY_ENABLED,"1");
-    if(!state.edit().putBoolean("navigation_default_v1",true).commit())throw new IllegalStateException("Navigation state not committed");
-   }
-   if(!state.getBoolean("home_default_v1",false)) {
-    home(c);
-    if(!state.edit().putBoolean("home_default_v1",true).commit())throw new IllegalStateException("HOME state not committed");
-   }
-   checkKeyboard(c);
-   secure(c,Settings.Secure.ENABLED_INPUT_METHODS,ProvisionPolicy.defaultKeyboardList(Settings.Secure.getString(c.getContentResolver(),Settings.Secure.ENABLED_INPUT_METHODS),IME));
-   secure(c,Settings.Secure.DEFAULT_INPUT_METHOD,IME);
-   secure(c,"show_ime_with_hard_keyboard","1");
-   global(c,Settings.Global.DEVICE_PROVISIONED,"1");secure(c,Settings.Secure.USER_SETUP_COMPLETE,"1");
+ // Android 10 stores the unlocked reconnect policy separately from the boot
+ // gadget. Leave ADB, secure-screen gating and any later user choices to Android.
+ private static void usbDefault(Context c) {
+  UsbManager usb=c.getSystemService(UsbManager.class);
+  if(usb==null)throw new IllegalStateException("USB service unavailable");
+  if(usb.getScreenUnlockedFunctions()!=UsbManager.FUNCTION_NONE)return;
+  usb.setScreenUnlockedFunctions(UsbManager.FUNCTION_MTP);
+  // UsbDeviceManager applies this through its handler on another thread.
+  for(int i=0;i<20;i++) {
+   SystemClock.sleep(50);
+   if(usb.getScreenUnlockedFunctions()!=UsbManager.FUNCTION_NONE)return;
   }
+  throw new IllegalStateException("USB default not retained");
+ }
+ private interface Action { void run() throws Exception; }
+ private static boolean once(SharedPreferences state,String key,Action action) {
+  if(state.getBoolean(key,false))return true;
+  try {
+   action.run();
+   if(!state.edit().putBoolean(key,true).commit())throw new IllegalStateException("Cannot persist "+key);
+   return true;
+  } catch(Exception e) {
+   Log.w(TAG,"Retry "+key+" on next boot",e);
+   return false;
+  }
+ }
+ private static void navigation(Context c)throws Exception {
+  c.getPackageManager().getServiceInfo(ComponentName.unflattenFromString(NAV),0);
+  String enabled=Settings.Secure.getString(c.getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+  secure(c,Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,ProvisionPolicy.addComponent(enabled,NAV));
+  secure(c,Settings.Secure.ACCESSIBILITY_ENABLED,"1");
+ }
+ private static void keyboard(Context c)throws Exception {
+  checkKeyboard(c);
+  String enabled=Settings.Secure.getString(c.getContentResolver(),Settings.Secure.ENABLED_INPUT_METHODS);
+  secure(c,Settings.Secure.ENABLED_INPUT_METHODS,ProvisionPolicy.defaultKeyboardList(enabled,IME));
+  secure(c,Settings.Secure.DEFAULT_INPUT_METHOD,IME);
+  secure(c,"show_ime_with_hard_keyboard","1");
+ }
+ private static void names(Context c) {
   if(ProvisionPolicy.reservedName(Settings.Global.getString(c.getContentResolver(),"device_name")))global(c,"device_name","ROC OS");
   if(ProvisionPolicy.reservedName(Settings.Secure.getString(c.getContentResolver(),"bluetooth_name")))secure(c,"bluetooth_name","ROC OS");
-  launcherEntries(c,state);
-  if(!state.edit().putBoolean("complete",true).commit())throw new IllegalStateException("Completion state not committed");
-  try {publishWallpapers(c);} catch(Exception e){Log.w(TAG,"Wallpaper publication deferred until next boot",e);}
-  Log.i(TAG,"Defaults complete; mode="+(fresh?"fresh":"preserve-existing")+" uid="+Process.myUid());
+ }
+ private static void configure(Context c) {
+  SharedPreferences state=c.getSharedPreferences("roc_defaults_v1",Context.MODE_PRIVATE);
+  boolean fresh=ProvisionPolicy.fresh(state.getBoolean("complete",false),
+    Settings.Global.getInt(c.getContentResolver(),"roc_factory_legacy_complete",0)==1);
+  if(!fresh)return;
+  // Keep independent work moving if a service is late. Retain the old marker
+  // names so an interrupted installation does not reapply user preferences.
+  boolean navReady=once(state,"navigation_default_v1",()->navigation(c));
+  boolean homeReady=once(state,"home_default_v1",()->home(c));
+  boolean imeReady=once(state,"keyboard_default_v1",()->keyboard(c));
+  boolean networkReady=once(state,"network_default_v1",()->networkDefaults(c));
+  boolean usbReady=once(state,"usb_mtp_default_v1",()->usbDefault(c));
+  boolean namesReady=once(state,"names_default_v1",()->names(c));
+  boolean desktopReady=homeReady&&once(state,"minimal_desktop_v1",()->launcherEntries(c));
+  boolean setupReady=navReady&&homeReady&&imeReady&&once(state,"setup_flags_v1",()->{
+   global(c,Settings.Global.DEVICE_PROVISIONED,"1");
+   secure(c,Settings.Secure.USER_SETUP_COMPLETE,"1");
+  });
+  boolean wallpapersReady=once(state,"wallpapers_v1",()->publishWallpapers(c));
+  if(setupReady&&networkReady&&usbReady&&namesReady&&desktopReady&&wallpapersReady) {
+   if(!state.edit().putBoolean("complete",true).commit())throw new IllegalStateException("Completion state not committed");
+   Log.i(TAG,"Defaults complete");
+  }
  }
 }

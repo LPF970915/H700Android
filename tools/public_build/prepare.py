@@ -2,11 +2,12 @@
 """Apply the final source overlay to a separately unpacked Android BSP tree."""
 from pathlib import Path, PurePosixPath
 import argparse
-import json
 import os
 import shutil
 import sys
-from common import REPO, inside, load, regular, require_hash, run, sha, write_json
+from boot_sources import BootSources, require_extraction
+from common import (REPO, bsp_input, inside, load, regular, require_hash, require_manifest_binding,
+                    run, sha, write_json)
 
 ROLES = ('releasekey', 'platform', 'shared', 'media', 'networkstack')
 
@@ -15,9 +16,12 @@ def prepare(source, inputs, keys, apply=False):
     source = Path(source).resolve()
     inputs = Path(inputs).resolve()
     keys = Path(keys).resolve()
-    regular(source / 'build/envsetup.sh')
+    envsetup_sha = sha(bsp_input(source, 'build/envsetup.sh'))
     if keys.is_relative_to(source) or keys.is_relative_to(REPO):
         raise ValueError('Keep private signing keys outside source and repository')
+    sources = BootSources()
+    manifest = load('source-manifest.json')
+    extraction = require_extraction(inputs, load('external-inputs.json')['reference_image'], manifest, sources)
     for role in ROLES:
         regular(keys / (role + '.pk8'))
         regular(keys / (role + '.x509.pem'))
@@ -25,12 +29,8 @@ def prepare(source, inputs, keys, apply=False):
         cert = run(['openssl', 'x509', '-in', keys / (role + '.x509.pem'), '-pubkey', '-noout']).stdout
         if key != cert:
             raise ValueError(f'Certificate/key mismatch: {role}')
-    manifest = load('source-manifest.json')
-    extraction = json.loads(regular(inputs / 'extraction.json').read_text())
-    if not extraction['passed'] or extraction['image_sha256'] != load('external-inputs.json')['reference_image']['sha256']:
-        raise ValueError('Verified reference-image extraction is required')
     for name, digest in manifest['base_checks'].items():
-        require_hash(inside(source, name), digest)
+        require_hash(bsp_input(source, name), digest)
     by_path = {e['path']: e for e in manifest['files']}
     if len(by_path) != len(manifest['files']):
         raise ValueError('Duplicate output path')
@@ -49,7 +49,7 @@ def prepare(source, inputs, keys, apply=False):
                 if dependency['sha256'] != entry['sha256']:
                     raise ValueError('Copy depends on different source content')
                 return origin(dependency, (*visiting, entry['path']))
-            path = inside(source, item['path'])
+            path = bsp_input(source, item['path'])
         else:
             raise ValueError('Unknown input kind')
         return require_hash(path, entry['sha256'])
@@ -92,7 +92,11 @@ def prepare(source, inputs, keys, apply=False):
     link.parent.mkdir(parents=True, exist_ok=True)
     if not link.is_symlink():
         link.symlink_to(keys, target_is_directory=True)
-    write_json(marker, {'passed': True, 'source_manifest_sha256': sha(REPO / 'build-support/public/source-manifest.json'),
+    require_manifest_binding(extraction)
+    BootSources().require_receipt(extraction)
+    require_hash(bsp_input(source, 'build/envsetup.sh'), envsetup_sha)
+    write_json(marker, {'passed': True, 'source_manifest_sha256': extraction['source_manifest_sha256'],
+               **sources.binding(), 'envsetup_sha256': envsetup_sha,
                'files': len(plan), 'private_keys_copied': False, 'image_userdata_copied': False,
                'full_rebuild_performed': False, 'product': manifest['source_target']})
     print('PREPARED; keys remain external; no build or device operation performed', flush=True)

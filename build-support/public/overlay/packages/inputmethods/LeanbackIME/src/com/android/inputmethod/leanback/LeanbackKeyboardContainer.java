@@ -423,6 +423,8 @@ public class LeanbackKeyboardContainer {
     private final float mAlphaOut;
 
     private Keyboard mAbcKeyboard;
+    private Keyboard mRussianKeyboard;
+    private boolean mUseRussian;
     private Keyboard mSymKeyboard;
     private Keyboard mNumKeyboard;
 
@@ -647,8 +649,51 @@ public class LeanbackKeyboardContainer {
         return mVoiceButtonView.getVisibility() == View.VISIBLE;
     }
 
+    public LeanbackKeyboardController createController(InputListener listener) {
+        return new LeanbackKeyboardController(mContext, listener, this);
+    }
+
+    // Keep the original grid, digits and function row so D-pad navigation,
+    // Shift and accessibility all use the same key objects as the renderer.
+    static boolean applyRussianLetters(List<Key> keys) {
+        String original = "qwertyuiop@" + "asdfghjkl_&" + "zxcvbnm,.-?";
+        String letters = "йцукенгшщзх" + "фывапролджэ" + "ячсмитьбюъё";
+        if (keys.size() != 49) return false;
+        for (int i = 0; i < original.length(); i++) {
+            int[] codes = keys.get(11 + i).codes;
+            if (codes == null || codes.length != 1 || codes[0] != original.charAt(i)) return false;
+        }
+        for (int i = 0; i < letters.length(); i++) {
+            Key key = keys.get(11 + i);
+            key.codes = new int[] {letters.charAt(i)};
+            key.label = String.valueOf(letters.charAt(i));
+            key.text = null;
+            key.popupCharacters = null;
+            key.popupResId = 0;
+        }
+        return true;
+    }
+
+    public boolean hasRussianKeyboard() {
+        return mRussianKeyboard != null;
+    }
+
+    public void selectRussian(boolean enabled) {
+        mUseRussian = enabled && hasRussianKeyboard();
+    }
+
+    public void showAlphabet() {
+        dismissMiniKeyboard();
+        mMainKeyboardView.setKeyboard(mUseRussian ? mRussianKeyboard : mInitialMainKeyboard);
+    }
+
     private void initKeyboards() {
         Locale locale = Locale.getDefault();
+        if ("rgsp".equals(android.os.Build.DEVICE) && "ru".equals(locale.getLanguage())) {
+            // Never change the Latin fallback used in passwords and URLs.
+            Keyboard copy = new Keyboard(mContext, R.xml.qwerty_us);
+            if (applyRussianLetters(copy.getKeys())) mRussianKeyboard = copy;
+        }
 
         if (isMatch(locale, LeanbackLocales.QWERTY_GB)) {
             mAbcKeyboard = new Keyboard(mContext, R.xml.qwerty_en_gb);
@@ -751,7 +796,7 @@ public class LeanbackKeyboardContainer {
         }
         mKeyboardsContainer.setLayoutParams(lp);
 
-        mMainKeyboardView.setKeyboard(mInitialMainKeyboard);
+        mMainKeyboardView.setKeyboard(mUseRussian ? mRussianKeyboard : mInitialMainKeyboard);
         // TODO fix this for number keyboard
         mVoiceButtonView.setMicEnabled(mVoiceEnabled);
         resetVoice();
@@ -799,6 +844,7 @@ public class LeanbackKeyboardContainer {
 
     public static boolean supportsPinyin(EditorInfo editor) {
         if (!"rgsp".equals(android.os.Build.DEVICE)
+                || (editor.imeOptions & EditorInfo.IME_FLAG_FORCE_ASCII) != 0
                 || LeanbackUtils.getInputTypeClass(editor) != EditorInfo.TYPE_CLASS_TEXT) {
             return false;
         }
@@ -1200,10 +1246,10 @@ public class LeanbackKeyboardContainer {
     }
 
     public void onModeChangeClick() {
-        dismissMiniKeyboard();
         if (mMainKeyboardView.getKeyboard().equals(mSymKeyboard)) {
-            mMainKeyboardView.setKeyboard(mAbcKeyboard);
+            showAlphabet();
         } else {
+            dismissMiniKeyboard();
             mMainKeyboardView.setKeyboard(mSymKeyboard);
         }
     }
